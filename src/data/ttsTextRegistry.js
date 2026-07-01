@@ -7,6 +7,8 @@ export const TTS_CONSTANTS = {
   SUDOKU_INSTRUCTION_6x6: "Điền hình sao cho mỗi hàng và mỗi cột đều có đủ sáu loại hình khác nhau!",
   EXTRA_PARENT_NOTE: "Dành cho phụ huynh: Chọn mức độ phù hợp để bé luyện thêm. Các bài tập được tạo từ nội dung đã học trong ngày.",
   FALLBACK_QUESTION: "1 + 1 = ?",
+  SUDOKU_CHOOSE_SIZE: "Chọn kích thước lưới để bắt đầu!",
+  SUDOKU_CHOOSE_MODE: "Bạn muốn chơi với số hay hình?",
 };
 
 // Function to collect all TTS texts from the lessons array and static constants

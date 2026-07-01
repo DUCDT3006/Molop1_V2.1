@@ -32,7 +32,7 @@ export function renderSudoku(container, params) {
       </div>
       <div class="game-container">
         <div class="section-badge practice">🎮 Thực hành - Sudoku</div>
-        <div class="instruction-box">Chọn kích thước lưới để bắt đầu! <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr('Chọn kích thước lưới để bắt đầu!')}">🔊</button></div>
+        <div class="instruction-box">${TTS_CONSTANTS.SUDOKU_CHOOSE_SIZE} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(TTS_CONSTANTS.SUDOKU_CHOOSE_SIZE)}">🔊</button></div>
         <div class="level-select-grid">
           ${sizes.map(sz => `
             <div class="level-card ${sz.unlocked ? 'unlocked' : 'locked'}" data-size="${sz.id}">
@@ -66,7 +66,7 @@ export function renderSudoku(container, params) {
       </div>
       <div class="game-container">
         <div class="section-badge practice">🎮 Chọn Kiểu Chơi</div>
-        <div class="instruction-box">Bạn muốn chơi với số hay hình? <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr('Bạn muốn chơi với số hay hình?')}">🔊</button></div>
+        <div class="instruction-box">${TTS_CONSTANTS.SUDOKU_CHOOSE_MODE} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(TTS_CONSTANTS.SUDOKU_CHOOSE_MODE)}">🔊</button></div>
         <div class="level-select-grid">
           ${modes.map(mode => `
             <div class="level-card unlocked" data-mode="${mode.id}">
@@ -102,7 +102,7 @@ export function renderSudoku(container, params) {
   }
 
   function getSudokuData(sizeStr, mode) {
-    const size = parseInt(sizeStr.replace(/[^\d]/g, ''));
+    const size = parseInt(sizeStr.split('x')[0], 10);
     const symbols = getSymbols(size, mode);
 
     if (size === 3) {
@@ -136,7 +136,7 @@ export function renderSudoku(container, params) {
           [4, 2, 5, 0, 1, 3],
           [3, 1, 0, 5, 2, 4],
           [2, 5, 1, 4, 3, 0],
-          [5, 4, 3, 2, 0, 1]
+          [1, 4, 3, 2, 0, 5]
         ]
       };
     }
