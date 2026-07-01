@@ -17,9 +17,10 @@ let browser = null;
 async function startViteServer() {
   console.log('Starting Vite dev server...');
   return new Promise((resolve, reject) => {
-    viteProcess = spawn('npx.cmd', ['vite', '--port', PORT.toString()], {
+    viteProcess = spawn('npx', ['vite', '--port', PORT.toString()], {
       cwd: rootDir,
-      stdio: 'pipe'
+      stdio: 'pipe',
+      shell: true
     });
 
     let output = '';
