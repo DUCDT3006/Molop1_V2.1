@@ -76,7 +76,12 @@ export function playTTS(text, button = null) {
   
   // Play directly in click path
   audio.play().catch(e => {
-    console.error("Play blocked or failed:", e);
-    setButtonState(button, 'missing');
+    if (e.name === 'NotAllowedError') {
+      console.warn('Autoplay blocked');
+      setButtonState(button, 'idle');
+    } else {
+      console.error("Play blocked or failed:", e);
+      setButtonState(button, 'missing');
+    }
   });
 }

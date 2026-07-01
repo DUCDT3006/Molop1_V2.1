@@ -101,45 +101,119 @@ export function renderSudoku(container, params) {
     return ['1', '2', '3'];
   }
 
+  function validateSudokuDefinition(size, initial, solution) {
+    // Validate solution is a valid complete Sudoku grid
+    const n = size;
+    
+    // Check rows
+    for (let r = 0; r < n; r++) {
+      const seen = new Set();
+      for (let c = 0; c < n; c++) {
+        const val = solution[r][c];
+        if (val < 0 || val >= n) throw new Error(`Invalid value ${val} at [${r}][${c}]`);
+        if (seen.has(val)) throw new Error(`Duplicate ${val} in row ${r}`);
+        seen.add(val);
+      }
+    }
+    
+    // Check columns
+    for (let c = 0; c < n; c++) {
+      const seen = new Set();
+      for (let r = 0; r < n; r++) {
+        const val = solution[r][c];
+        if (seen.has(val)) throw new Error(`Duplicate ${val} in column ${c}`);
+        seen.add(val);
+      }
+    }
+    
+    // Check blocks
+    if (size === 3) {
+      // Size 3 doesn't use traditional blocks, just rows and columns
+      // Skip block validation
+    } else if (size === 4) {
+      // 2x2 blocks
+      for (let br = 0; br < 2; br++) {
+        for (let bc = 0; bc < 2; bc++) {
+          const seen = new Set();
+          for (let i = 0; i < 2; i++) {
+            for (let j = 0; j < 2; j++) {
+              const r = br * 2 + i;
+              const c = bc * 2 + j;
+              const val = solution[r][c];
+              if (seen.has(val)) throw new Error(`Duplicate ${val} in block [${br}][${bc}]`);
+              seen.add(val);
+            }
+          }
+        }
+      }
+    } else if (size === 6) {
+      // 2x3 blocks (2 rows, 3 columns)
+      for (let br = 0; br < 3; br++) {
+        for (let bc = 0; bc < 2; bc++) {
+          const seen = new Set();
+          for (let i = 0; i < 2; i++) {
+            for (let j = 0; j < 3; j++) {
+              const r = br * 2 + i;
+              const c = bc * 3 + j;
+              const val = solution[r][c];
+              if (seen.has(val)) throw new Error(`Duplicate ${val} in block [${br}][${bc}]`);
+              seen.add(val);
+            }
+          }
+        }
+      }
+    }
+    
+    // Validate initial is a subset of solution
+    for (let r = 0; r < n; r++) {
+      for (let c = 0; c < n; c++) {
+        const initVal = initial[r][c];
+        if (initVal !== -1 && initVal !== solution[r][c]) {
+          throw new Error(`Initial value mismatch at [${r}][${c}]: ${initVal} != ${solution[r][c]}`);
+        }
+      }
+    }
+  }
+
   function getSudokuData(sizeStr, mode) {
     const size = parseInt(sizeStr.split('x')[0], 10);
     const symbols = getSymbols(size, mode);
 
     if (size === 3) {
-      return {
-        size: 3, symbols,
-        initial: [[0, -1, 2], [-1, 2, -1], [2, -1, 0]],
-        solution: [[0, 1, 2], [1, 2, 0], [2, 0, 1]]
-      };
+      const solution = [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
+      const initial = [[0, -1, 2], [-1, 2, -1], [2, -1, 0]];
+      validateSudokuDefinition(size, initial, solution);
+      return { size: 3, symbols, initial, solution };
     }
+    
     if (size === 4) {
-      return {
-        size: 4, symbols,
-        initial: [[0,-1,2,-1],[-1,2,-1,0],[2,-1,0,-1],[-1,0,-1,2]],
-        solution: [[0,3,2,1],[1,2,3,0],[2,1,0,3],[3,0,1,2]]
-      };
+      const solution = [[0, 3, 2, 1], [1, 2, 3, 0], [2, 1, 0, 3], [3, 0, 1, 2]];
+      const initial = [[0, -1, 2, -1], [-1, 2, -1, 0], [2, -1, 0, -1], [-1, 0, -1, 2]];
+      validateSudokuDefinition(size, initial, solution);
+      return { size: 4, symbols, initial, solution };
     }
+    
     if (size === 6) {
-      return {
-        size: 6, symbols,
-        initial: [
-          [0, -1, 2, -1, 4, -1],
-          [-1, 3, -1, 1, -1, 0],
-          [4, -1, 5, -1, 1, -1],
-          [-1, 1, -1, 5, -1, 4],
-          [2, -1, 1, -1, 3, -1],
-          [-1, 4, -1, 2, -1, 1]
-        ],
-        solution: [
-          [0, 1, 2, 3, 4, 5],
-          [5, 3, 4, 1, 2, 0],
-          [4, 2, 5, 0, 1, 3],
-          [3, 1, 0, 5, 2, 4],
-          [2, 5, 1, 4, 3, 0],
-          [1, 4, 3, 2, 0, 5]
-        ]
-      };
+      const solution = [
+        [0, 1, 2, 3, 4, 5],
+        [3, 4, 5, 0, 1, 2],
+        [1, 2, 0, 4, 5, 3],
+        [4, 5, 3, 1, 2, 0],
+        [2, 0, 1, 5, 3, 4],
+        [5, 3, 4, 2, 0, 1]
+      ];
+      const initial = [
+        [0, -1, 2, 3, -1, 5],
+        [-1, 4, -1, 0, 1, -1],
+        [1, 2, 0, -1, 5, 3],
+        [-1, -1, 3, 1, 2, 0],
+        [2, 0, -1, 5, -1, 4],
+        [5, -1, 4, -1, 0, 1]
+      ];
+      validateSudokuDefinition(size, initial, solution);
+      return { size: 6, symbols, initial, solution };
     }
+    
     return { size: 3, symbols: ['1', '2', '3'], initial: [[0, -1, 2], [-1, 2, -1], [2, -1, 0]], solution: [[0, 1, 2], [1, 2, 0], [2, 0, 1]] };
   }
 
