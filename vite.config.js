@@ -99,6 +99,6 @@ export default defineConfig({
   plugins: [vietnameseTtsProxy()],
   build: {
     outDir: 'dist',
-    emptyOutDir: false
+    emptyOutDir: true
   }
 });
