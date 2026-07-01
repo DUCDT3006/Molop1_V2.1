@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { exec } from 'child_process';
 import util from 'util';
 import { normalizeForSpeech, hashSpeechText } from '../src/utils/speechText.js';
+import { collectTtsTexts } from '../src/data/ttsTextRegistry.js';
 
 const execAsync = util.promisify(exec);
 const __filename = fileURLToPath(import.meta.url);
@@ -17,69 +18,14 @@ if (!fs.existsSync(publicTtsDir)) {
 }
 
 async function extractTexts() {
-  const texts = new Set();
-
-  // 1. Extract from lessons.js by importing it
   try {
     const lessonUrl = pathToFileURL(path.join(rootDir, 'src', 'data', 'lessons.js')).href;
     const { lessons } = await import(lessonUrl);
-    for (const lesson of lessons) {
-        if (lesson.basicMath) {
-          if (lesson.basicMath.instruction) texts.add(lesson.basicMath.instruction);
-          if (lesson.basicMath.questions) {
-            lesson.basicMath.questions.forEach(q => q.text && texts.add(q.text));
-          }
-        }
-        if (lesson.basicVietnamese) {
-          if (lesson.basicVietnamese.instruction) texts.add(lesson.basicVietnamese.instruction);
-          if (lesson.basicVietnamese.questions) {
-            lesson.basicVietnamese.questions.forEach(q => q.text && texts.add(q.text));
-          }
-        }
-        if (lesson.advanced) {
-          lesson.advanced.forEach(q => q.text && texts.add(q.text));
-        }
-        if (lesson.bossFight) {
-          lesson.bossFight.forEach(q => q.text && texts.add(q.text));
-        }
-        if (lesson.coding) {
-          if (lesson.coding.instruction) texts.add(lesson.coding.instruction);
-        }
-    }
+    return collectTtsTexts(lessons);
   } catch (err) {
     console.error("Lỗi khi load lessons.js:", err);
+    return [];
   }
-
-  // 2. Extract from src/app/*.js
-  const appDir = path.join(rootDir, 'src', 'app');
-  const files = fs.readdirSync(appDir).filter(f => f.endsWith('.js'));
-  
-  // Regex to match data-text="${String(`...`)}" or similar constructs used in previous injections
-  // Since we injected things like: data-text="${String(`...`).replace...}" we might need to extract the raw text inside.
-  // Actually, a simpler way is to just grep for any Vietnamese text that we know is static, OR extract all template literal strings inside data-text.
-  for (const file of files) {
-    const content = fs.readFileSync(path.join(appDir, file), 'utf8');
-    
-    // Tìm các chuỗi kiểu: data-text="${String(`chuỗi cần đọc`)...}"
-    const regex = /data-text="\$\{String\(`(.*?)`\)/g;
-    let match;
-    while ((match = regex.exec(content)) !== null) {
-      // The matched string might contain variables like ${lesson.basicMath.instruction}
-      // If it contains ${}, we skip it because we already extracted from lessons.js
-      if (!match[1].includes('${')) {
-        texts.add(match[1]);
-      }
-    }
-  }
-
-  // Thêm một số text tĩnh chắc chắn có
-  texts.add("Trò chơi Mê Cung - Hãy giúp Astro tìm đường đến đích!");
-  texts.add("Trò chơi Ghép Thẻ Nhớ - Hãy tìm các cặp thẻ giống nhau!");
-  texts.add("Trò chơi Siêu Thị - Hãy nhặt đúng số lượng trái cây vào giỏ!");
-  texts.add("Thử thách Sudoku - Hãy điền các hình còn thiếu!");
-  texts.add("💡 Giải các bài toán nâng cao về số 1, 2, 3 nhé!");
-
-  return Array.from(texts);
 }
 
 async function generateTTS() {
@@ -100,7 +46,11 @@ async function generateTTS() {
     const filename = `${hash}.mp3`;
     const outputPath = path.join(publicTtsDir, filename);
     
-    manifest[hash] = rawText;
+    manifest[hash] = {
+      text: rawText,
+      clean: cleanText,
+      src: `/Molop1_V2.1/tts/${filename}`
+    };
 
     if (fs.existsSync(outputPath)) {
       const stats = fs.statSync(outputPath);
@@ -113,23 +63,34 @@ async function generateTTS() {
     try {
       console.log(`Đang tạo TTS cho: "${cleanText}"`);
       // Rate -8% and pitch +2Hz for HoaiMy
-      const cmd = `edge-tts --voice vi-VN-HoaiMyNeural --rate=-8% --pitch=+2Hz --text "${cleanText}" --write-media "${outputPath}"`;
+      const cmd = `edge-tts --voice vi-VN-HoaiMyNeural --rate=-8% --pitch=+2Hz --text "${cleanText.replace(/"/g, '\\"')}" --write-media "${outputPath}"`;
       await execAsync(cmd);
       
       if (fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
         successCount++;
+        // Thêm delay 500ms để tránh rate limit của edge-tts
+        await new Promise(resolve => setTimeout(resolve, 500));
       } else {
         throw new Error("File created but size is 0");
       }
     } catch (err) {
       console.error(`Lỗi tạo TTS cho hash ${hash}:`, err.message);
       failCount++;
-      // Clean up empty file
-      if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
+      // Clean up empty file, handle EBUSY
+      try {
+        if (fs.existsSync(outputPath)) fs.unlinkSync(outputPath);
+      } catch (e) {
+        console.error("Không thể xóa file rác (đang bị khóa):", e.message);
+      }
     }
   }
 
+  // Save the JSON manifest to public
   fs.writeFileSync(path.join(publicTtsDir, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+  
+  // Save the JS manifest to src/data/ttsManifest.js
+  const jsManifestContent = `// Auto-generated file. DO NOT EDIT.\nexport const ttsManifest = ${JSON.stringify(manifest, null, 2)};\n`;
+  fs.writeFileSync(path.join(rootDir, 'src', 'data', 'ttsManifest.js'), jsManifestContent, 'utf8');
   
   console.log(`\nHoàn thành! Thành công: ${successCount}. Thất bại: ${failCount}.`);
   if (failCount > 0) {

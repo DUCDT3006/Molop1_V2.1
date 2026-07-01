@@ -1,9 +1,10 @@
-﻿/* ====================================
+/* ====================================
    Molop1 V2.1 - Memory Match Game
    Fixed: isProcessing timing, visual hints
    ==================================== */
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
+import { TTS_CONSTANTS } from '../data/ttsTextRegistry.js';
 
 export function renderMemoryMatch(container, params) {
   const { week, day } = params;
@@ -41,7 +42,7 @@ export function renderMemoryMatch(container, params) {
       </div>
       <div class="game-container">
         <div class="section-badge practice">🎮 Thực hành - Memory</div>
-        <div class="instruction-box">Lật 2 thẻ mỗi lượt. Tìm các cặp thẻ có liên quan với nhau! <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`Lật 2 thẻ mỗi lượt. Tìm các cặp thẻ có liên quan với nhau!`).replace(/\"/g, '&quot;').replace(/<[^>]*>?/gm, '')}">🔊</button></div>
+        <div class="instruction-box">${TTS_CONSTANTS.MEMORY_INSTRUCTION} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${TTS_CONSTANTS.MEMORY_INSTRUCTION}">🔊</button></div>
 
         <div class="memory-stats">
           <div class="memory-stat">

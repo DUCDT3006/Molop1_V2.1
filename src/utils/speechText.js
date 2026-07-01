@@ -54,6 +54,7 @@ export function repairMojibake(text) {
 
 export function normalizeForSpeech(text) {
   return repairMojibake(text)
+    .replace(/<[^>]*>?/gm, '') // Strip HTML tags first
     .replace(/\bemoji\b/gi, ' biểu tượng ')
     .replace(/\bAstro\b/g, ' át trô ')
     .replace(/\bBoss Fight\b/gi, ' thử thách cuối tuần ')

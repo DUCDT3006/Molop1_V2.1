@@ -1,8 +1,9 @@
-﻿/* ====================================
+/* ====================================
    Molop1 V2.1 - Extra Exercise (Bài tập bổ sung - Phụ huynh)
    ==================================== */
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
+import { TTS_CONSTANTS } from '../data/ttsTextRegistry.js';
 
 export function renderExtraExercise(container, params) {
   const { week, day } = params;
@@ -24,9 +25,7 @@ export function renderExtraExercise(container, params) {
         <div class="section-badge" style="background:linear-gradient(135deg,#9B59B6,#8E44AD)">👨‍👩‍👧 Phụ huynh hướng dẫn</div>
         <div class="instruction-box">
           💡 <strong>Dành cho phụ huynh:</strong> Chọn mức độ phù hợp để bé luyện thêm. Các bài tập được tạo từ nội dung đã học trong ngày.
-         <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`
-          💡 <strong>Dành cho phụ huynh:</strong> Chọn mức độ phù hợp để bé luyện thêm. Các bài tập được tạo từ nội dung đã học trong ngày.
-        `).replace(/\"/g, '&quot;').replace(/<[^>]*>?/gm, '')}">🔊</button></div>
+         <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${TTS_CONSTANTS.PARENT_NOTE}">🔊</button></div>
         <div class="level-select-grid">
           <div class="level-card unlocked" data-mode="review">
             <div class="level-emoji">📖</div>
@@ -77,7 +76,7 @@ export function renderExtraExercise(container, params) {
       if (vq) qs.push({ text: vq.text, answer: vq.answer, options: vq.options });
     }
     if (qs.length < 3) {
-      qs.push({ text: '1 + 1 = ?', answer: '2', options: ['1', '2', '3', '4'] });
+      qs.push({ text: TTS_CONSTANTS.FALLBACK_QUESTION, answer: '2', options: ['1', '2', '3', '4'] });
     }
     return qs;
   }
@@ -129,7 +128,7 @@ export function renderExtraExercise(container, params) {
             <div class="progress-bar" style="margin-bottom:20px">
               <div class="progress-bar-fill" style="width:${(currentQ / questions.length) * 100}%"></div>
             </div>
-            <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`${q.text}`).replace(/\"/g, '&quot;').replace(/<[^>]*>?/gm, '')}">🔊</button></div>
+            <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${q.text}">🔊</button></div>
             ${q.image ? `<div style="text-align:center;font-size:2.5rem;margin:12px 0;letter-spacing:8px">${q.image}</div>` : ''}
             <div class="quiz-options">
               ${q.options.map(opt => `<button class="quiz-option" data-val="${opt}">${opt}</button>`).join('')}

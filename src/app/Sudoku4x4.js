@@ -1,8 +1,9 @@
-﻿/* ====================================
+/* ====================================
    Molop1 V2.1 - Sudoku Game (3x3 → 4x4 → 4x4 Hard)
    ==================================== */
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
+import { TTS_CONSTANTS } from '../data/ttsTextRegistry.js';
 
 export function renderSudoku(container, params) {
   const { week, day } = params;
@@ -30,7 +31,7 @@ export function renderSudoku(container, params) {
       </div>
       <div class="game-container">
         <div class="section-badge practice">🎮 Thực hành - Sudoku</div>
-        <div class="instruction-box">Chọn trình độ bạn muốn chơi! <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`Chọn trình độ bạn muốn chơi!`).replace(/\"/g, '&quot;').replace(/<[^>]*>?/gm, '')}">🔊</button></div>
+        <div class="instruction-box">${TTS_CONSTANTS.EXTRA_MODE_SELECT} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${TTS_CONSTANTS.EXTRA_MODE_SELECT}">🔊</button></div>
         <div class="level-select-grid">
           ${levels.map(lv => `
             <div class="level-card ${lv.unlocked ? 'unlocked' : 'locked'}" data-level="${lv.id}">
@@ -100,7 +101,7 @@ export function renderSudoku(container, params) {
         </div>
         <div class="game-container">
           <div class="section-badge practice">🎮 Level ${level}</div>
-          <div class="instruction-box">Điền emoji sao cho mỗi hàng và mỗi cột đều có đủ ${size} loại emoji khác nhau! <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`Điền emoji sao cho mỗi hàng và mỗi cột đều có đủ ${size} loại emoji khác nhau!`).replace(/\"/g, '&quot;').replace(/<[^>]*>?/gm, '')}">🔊</button></div>
+          <div class="instruction-box">${instruction} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${instruction}">🔊</button></div>
           <div style="text-align:center">
             <div class="sudoku-grid sudoku-${size}x${size}" id="sudoku-grid">
               ${grid.map((row, r) => row.map((val, c) => {
