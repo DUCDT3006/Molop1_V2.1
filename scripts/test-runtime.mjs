@@ -9,7 +9,7 @@ const __dirname = dirname(__filename);
 const rootDir = join(__dirname, '..');
 
 const PORT = 3000;
-const BASE_URL = `http://localhost:${PORT}`;
+const BASE_URL = `http://localhost:${PORT}/Molop1_V2.1/`;
 
 let viteProcess = null;
 let browser = null;
@@ -61,7 +61,7 @@ async function testRoute(page, route, routeName) {
     }
   });
 
-  await page.goto(`${BASE_URL}/${route}`, { waitUntil: 'networkidle0' });
+  await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle0' });
   await new Promise(r => setTimeout(r, 1000));
 
   // Find all TTS buttons
@@ -119,56 +119,37 @@ async function testSudoku(page) {
     page.on('console', errorHandler);
 
     try {
-      // Navigate to sudoku
-      await page.goto(`${BASE_URL}/#sudoku/1/1`, { waitUntil: 'networkidle0' });
-      await new Promise(r => setTimeout(r, 1500));
-
-      // Wait for size selection screen
-      await page.waitForSelector('.size-card, .sudoku-size-option, button', { timeout: 5000 });
-
-      // Click on size button
-      const sizeButtons = await page.$$('button');
-      let sizeClicked = false;
-      
-      for (const btn of sizeButtons) {
-        const text = await btn.evaluate(el => el.textContent);
-        if (text && text.includes(config.size)) {
-          await btn.click();
-          sizeClicked = true;
-          break;
-        }
-      }
-
-      if (!sizeClicked) {
-        throw new Error(`Could not find size button for ${config.size}`);
-      }
-
+      // Navigate away to reset SPA state
+      await page.goto(`${BASE_URL}#`, { waitUntil: 'networkidle0' });
+      await page.evaluate(() => window.location.reload());
       await new Promise(r => setTimeout(r, 1000));
 
-      // Wait for mode selection screen
-      await page.waitForSelector('button', { timeout: 5000 });
+      // Navigate to sudoku
+      await page.goto(`${BASE_URL}#sudoku/1/1`, { waitUntil: 'networkidle0' });
+      await new Promise(r => setTimeout(r, 1500));
 
-      // Click on mode button
-      const modeButtons = await page.$$('button');
-      let modeClicked = false;
-      
-      for (const btn of modeButtons) {
-        const text = await btn.evaluate(el => el.textContent);
-        if (text && text.includes(config.mode)) {
-          await btn.click();
-          modeClicked = true;
-          break;
-        }
-      }
+      // Wait for and click size selection
+      const sizeSelector = `.level-card[data-size="${config.size}"]`;
+      await page.waitForSelector(sizeSelector, { timeout: 5000 });
+      await page.click(sizeSelector);
+      await new Promise(r => setTimeout(r, 1000));
 
-      if (!modeClicked) {
-        throw new Error(`Could not find mode button for ${config.mode}`);
-      }
-
+      // Wait for and click mode selection
+      const modeValue = config.mode === 'Số' ? 'number' : 'shape';
+      const modeSelector = `.level-card[data-mode="${modeValue}"]`;
+      await page.waitForSelector(modeSelector, { timeout: 5000 });
+      await page.click(modeSelector);
       await new Promise(r => setTimeout(r, 2000));
 
-      // Wait for grid to render
-      await page.waitForSelector('.sudoku-cell, .cell', { timeout: 5000 });
+      // Wait for grid to render and validate cell count
+      await page.waitForSelector('.sudoku-cell', { timeout: 5000 });
+      
+      const expectedCells = config.size === '3x3' ? 9 : (config.size === '4x4' ? 16 : 36);
+      const cells = await page.$$('.sudoku-cell');
+      
+      if (cells.length !== expectedCells) {
+        throw new Error(`Expected ${expectedCells} cells for ${config.size}, but found ${cells.length}`);
+      }
 
       // Check for TTS button
       const ttsButtons = await page.$$('.tts-btn');
