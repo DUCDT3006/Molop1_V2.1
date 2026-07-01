@@ -98,6 +98,6 @@ export default defineConfig({
   base: '/Molop1_V2.1/',
   plugins: [vietnameseTtsProxy()],
   build: {
-    emptyOutDir: false
+    emptyOutDir: true
   }
 });

@@ -181,7 +181,7 @@ export function renderSudoku(container, params) {
 
     if (size === 3) {
       const solution = [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
-      const initial = [[0, -1, 2], [-1, 2, -1], [2, -1, 0]];
+      const initial = [[0, -1, 2], [-1, 2, -1], [2, -1, 1]];
       validateSudokuDefinition(size, initial, solution);
       return { size: 3, symbols, initial, solution };
     }
@@ -214,7 +214,7 @@ export function renderSudoku(container, params) {
       return { size: 6, symbols, initial, solution };
     }
     
-    return { size: 3, symbols: ['1', '2', '3'], initial: [[0, -1, 2], [-1, 2, -1], [2, -1, 0]], solution: [[0, 1, 2], [1, 2, 0], [2, 0, 1]] };
+    return { size: 3, symbols: ['1', '2', '3'], initial: [[0, -1, 2], [-1, 2, -1], [2, -1, 1]], solution: [[0, 1, 2], [1, 2, 0], [2, 0, 1]] };
   }
 
   function startGame() {
