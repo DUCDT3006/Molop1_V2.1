@@ -22,6 +22,7 @@ const moduleLoaders = {
   'extra': () => import('./app/ExtraExercise.js'),
   'pattern': () => import('./app/PatternGame.js'),
   'math-puzzle': () => import('./app/MathPuzzle.js'),
+  'mascot': () => import('./app/Mascot.js'),
 };
 
 const renderFnNames = {
@@ -44,7 +45,7 @@ const moduleCache = {};
 
 async function loadModule(name) {
   if (!moduleCache[name]) {
-    const loader = moduleLoaders[name] || moduleLoaders['dashboard'];
+    const loader = moduleLoaders[name] || moduleLoaders.dashboard;
     moduleCache[name] = await loader();
   }
   return moduleCache[name];
@@ -95,15 +96,9 @@ async function navigate() {
   // Load mascot
   try {
     const mascotMod = await loadModule('mascot');
-    // Mascot is loaded separately
+    mascotMod.renderMascot();
   } catch (e) {
-    // Load mascot directly
-    try {
-      const m = await import('./app/Mascot.js');
-      m.renderMascot();
-    } catch (err) {
-      console.warn('Mascot not loaded:', err);
-    }
+    console.warn('Mascot not loaded:', e);
   }
 }
 

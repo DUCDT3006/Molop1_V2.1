@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+.aider*
+.tts-cache/
+tts-test.mp3
+!public/tts/*.mp3
+!public/tts/manifest.json

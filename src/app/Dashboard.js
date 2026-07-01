@@ -8,9 +8,8 @@ export function renderDashboard(container) {
   const state = getState();
   const week = state.currentWeek || 1;
   const lessons = getAllLessonsForWeek(week);
-
   const dayEmojis = ['🚀', '🪐', '🌟', '🛸', '🛡️'];
-  
+
   container.innerHTML = `
     <div class="header-bar">
       <div style="width:44px"></div>
@@ -25,12 +24,12 @@ export function renderDashboard(container) {
       <div class="dashboard-grid">
         ${lessons.map((lesson, i) => {
           const prog = getDayProgress(week, lesson.day);
-          const prevProg = i > 0 ? getDayProgress(week, lessons[i-1].day) : { percent: 100 };
+          const prevProg = i > 0 ? getDayProgress(week, lessons[i - 1].day) : { percent: 100 };
           const isUnlocked = i === 0 || prevProg.percent >= 50;
           const isCompleted = prog.percent === 100;
           const isActive = isUnlocked && !isCompleted;
           const isBoss = lesson.isBossDay;
-          
+
           let cardClass = 'day-card';
           if (!isUnlocked) cardClass += ' locked';
           else if (isCompleted) cardClass += ' completed';

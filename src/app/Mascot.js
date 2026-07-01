@@ -43,7 +43,6 @@ export function renderMascot() {
     }
   });
 
-  // Auto show message after 5 seconds, then hide after 4 seconds
   setTimeout(() => {
     if (!bubbleVisible) {
       const msg = messages[Math.floor(Math.random() * messages.length)];

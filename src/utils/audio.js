@@ -1,28 +1,44 @@
+import { hashSpeechText, normalizeForSpeech } from './speechText.js';
+
 let currentAudio = null;
 
+function isGithubPagesHost() {
+  return typeof window !== 'undefined' && window.location.hostname.endsWith('github.io');
+}
+
 export function playTTS(text) {
-  // Dừng âm thanh cũ nếu đang phát
   if (currentAudio) {
     currentAudio.pause();
     currentAudio.currentTime = 0;
   }
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-  }
-
-  // Chia nhỏ text nếu quá dài (Google TTS giới hạn ~200 ký tự)
-  const safeText = encodeURIComponent(text.slice(0, 200));
   
-  // Dùng Google Translate TTS API làm mặc định để 100% ra giọng nữ Tiếng Việt chuẩn
-  const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=vi&q=${safeText}`;
+  const cleanText = normalizeForSpeech(text);
+  if (!cleanText) return;
+  
+  const hash = hashSpeechText(cleanText);
+  // Base URL cho Github Pages là /Molop1_V2.1/
+  // Vite import.meta.env.BASE_URL sẽ cung cấp prefix này nếu build đúng.
+  const baseUrl = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL) 
+                  ? import.meta.env.BASE_URL 
+                  : '/Molop1_V2.1/';
+                  
+  const url = `${baseUrl}tts/${hash}.mp3`;
   const audio = new Audio(url);
   
-  // Làm chậm tốc độ phát audio đi một chút để bé dễ nghe
-  audio.playbackRate = 0.85; 
+  // Không cần chỉnh playbackRate nữa vì lúc generate bằng edge-tts đã để rate=-8%
   
   audio.play().catch(e => {
-    console.error("Google TTS bị chặn hoặc lỗi mạng:", e);
-    alert("Không thể tải giọng cô giáo. Vui lòng kiểm tra lại kết nối mạng hoặc thử trình duyệt khác.");
+    console.error("Missing TTS asset or play blocked:", e);
+    
+    if (!isGithubPagesHost()) {
+      console.log("Local dev fallback...");
+      // Dev local có thể dùng /api/tts nếu cần (vite proxy)
+      const fallbackAudio = new Audio(`/api/tts?text=${encodeURIComponent(cleanText)}`);
+      fallbackAudio.play().catch(err => console.error(err));
+      currentAudio = fallbackAudio;
+    } else {
+      console.error(`Missing TTS asset for hash: ${hash}. Không được gọi fallback trên production.`);
+    }
   });
   
   currentAudio = audio;
