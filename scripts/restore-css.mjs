@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const rootDir = dirname(dirname(fileURLToPath(import.meta.url)));
-const sourceCssPath = 'C:/Users/Admin/.gemini/antigravity/brain/6ee23953-9751-42eb-b4be-fc86250ef7be/scratch/source_css.css';
+const sourceCssPath = 'C:/Users/Admin/.gemini/antigravity/brain/6ee23953-9751-42eb-b4be-fc86250ef7be/scratch/source_css_ansi.css';
 const targetCssPath = join(rootDir, 'src/style.css');
 
 console.log('Reading source CSS from:', sourceCssPath);
@@ -34,11 +34,11 @@ targetCSS += `.level-card.unlocked:hover {
 `;
 
 console.log('Extracting remaining CSS from source...');
-const memoryMatchMarker = '/* --- Memory Match --- */';
+const memoryMatchMarker = '/* --- Memory Grid --- */';
 const extractStartIndex = sourceCSS.indexOf(memoryMatchMarker);
 
 if (extractStartIndex === -1) {
-  console.error('Could not find Memory Match marker in source CSS');
+  console.error('Could not find Memory Grid marker in source CSS');
   process.exit(1);
 }
 
