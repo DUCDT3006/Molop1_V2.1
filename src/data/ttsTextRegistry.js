@@ -4,7 +4,7 @@ export const TTS_CONSTANTS = {
   SUDOKU_LEVEL_SELECT: "Chọn trình độ bạn muốn chơi!",
   SUDOKU_INSTRUCTION_3x3: "Điền emoji sao cho mỗi hàng và mỗi cột đều có đủ 3 loại emoji khác nhau!",
   SUDOKU_INSTRUCTION_4x4: "Điền emoji sao cho mỗi hàng và mỗi cột đều có đủ 4 loại emoji khác nhau!",
-  SUDOKU_INSTRUCTION_6x6: "Điền emoji sao cho mỗi hàng và mỗi cột đều có đủ 6 loại emoji khác nhau!",
+  SUDOKU_INSTRUCTION_6x6: "Điền hình sao cho mỗi hàng và mỗi cột đều có đủ sáu loại hình khác nhau!",
   EXTRA_PARENT_NOTE: "Dành cho phụ huynh: Chọn mức độ phù hợp để bé luyện thêm. Các bài tập được tạo từ nội dung đã học trong ngày.",
   FALLBACK_QUESTION: "1 + 1 = ?",
 };
