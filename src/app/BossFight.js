@@ -1,8 +1,9 @@
-﻿/* ====================================
+/* ====================================
    Molop1 V2.1 - Boss Fight (with confirm button)
    ==================================== */
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, unlockWeek, showConfetti } from '../data/state.js';
+import { escapeSpeechAttr } from '../utils/speechText.js';
 
 export function renderBossFight(container, params) {
   const { week, day } = params;
@@ -67,7 +68,7 @@ export function renderBossFight(container, params) {
           <div class="progress-bar" style="margin-bottom:16px">
             <div class="progress-bar-fill" style="width:${(currentQ / questions.length) * 100}%"></div>
           </div>
-          <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`${q.text}`).replace(/\"/g, '&quot;')}">🔊</button></div>
+          <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(q.text)}">🔊</button></div>
           <div class="quiz-options">
             ${q.options.map(opt => `<button class="quiz-option" data-val="${opt}">${opt}</button>`).join('')}
           </div>

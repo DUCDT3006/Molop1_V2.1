@@ -109,4 +109,82 @@ export function renderExtraExercise(container, params) {
 
   function startExercise(mode) {
     const questions = getQuestions(mode);
-    let currentQ = 0, correct
+    let currentQ = 0, correct = 0, selectedAnswer = null;
+
+    function renderQuestion() {
+      const q = questions[currentQ];
+      selectedAnswer = null;
+      container.innerHTML = `
+        <div class="header-bar">
+          <button class="back-btn" id="back-to-select">←</button>
+          <div class="title">📝 ${mode === 'review' ? 'Ôn tập' : mode === 'practice' ? 'Luyện thêm' : 'Thử thách'}</div>
+          <div class="star-counter">⭐ ${state.stars}</div>
+        </div>
+        <div class="game-container">
+          <div class="game-card">
+            <div class="question-counter">Câu ${currentQ + 1} / ${questions.length}</div>
+            <div class="progress-bar" style="margin-bottom:16px">
+              <div class="progress-bar-fill" style="width:${(currentQ / questions.length) * 100}%"></div>
+            </div>
+            <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(q.text)}">🔊</button></div>
+            <div class="quiz-options">
+              ${q.options.map(opt => `<button class="quiz-option" data-val="${opt}">${opt}</button>`).join('')}
+            </div>
+            <div style="text-align:center;margin-top:16px">
+              <button class="btn btn-success btn-lg" id="confirm-btn" disabled>✅ Xác nhận</button>
+            </div>
+          </div>
+        </div>`;
+
+      container.querySelector('#back-to-select').addEventListener('click', showModeSelect);
+      const optBtns = container.querySelectorAll('.quiz-option');
+      const confirmBtn = container.querySelector('#confirm-btn');
+
+      optBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          optBtns.forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          selectedAnswer = btn.dataset.val;
+          confirmBtn.disabled = false;
+        });
+      });
+
+      confirmBtn.addEventListener('click', () => {
+        if (selectedAnswer === null) return;
+        const isCorrect = selectedAnswer === q.answer;
+        optBtns.forEach(b => {
+          b.disabled = true;
+          if (b.dataset.val === q.answer) b.classList.add('correct');
+          if (b.classList.contains('selected') && !isCorrect) b.classList.add('incorrect');
+        });
+        confirmBtn.disabled = true;
+        if (isCorrect) correct++;
+        setTimeout(() => { currentQ++; if (currentQ < questions.length) renderQuestion(); else showResults(); }, 1300);
+      });
+    }
+
+    function showResults() {
+      const score = correct, total = questions.length;
+      let rating; if (score >= total * 0.9) rating = 'excellent'; else if (score >= total * 0.7) rating = 'good'; else rating = 'try';
+      markComplete(week, day, `extra-${mode}`, rating);
+      if (rating === 'excellent') showConfetti();
+      container.innerHTML = `
+        <div class="reward-screen" style="position:relative"><div class="reward-content">
+          <div class="reward-emoji">${rating === 'excellent' ? '🏆' : rating === 'good' ? '👍' : '💪'}</div>
+          <div class="reward-title">${rating === 'excellent' ? 'Xuất sắc!' : rating === 'good' ? 'Tốt lắm!' : 'Cố gắng thêm nào!'}</div>
+          <div class="score-display">${score}/${total}</div>
+          <div class="reward-stars">${rating === 'excellent' ? '⭐⭐⭐' : rating === 'good' ? '⭐⭐' : '⭐'}</div>
+          <div class="reward-subtitle">${rating === 'excellent' ? 'Bé học rất tốt!' : rating === 'good' ? 'Bé đã làm tốt!' : 'Hãy ôn lại bài nhé!'}</div>
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px">
+            <button class="btn btn-primary" onclick="navigateTo('#daily/${week}/${day}')">🏠 Về bài học</button>
+            <button class="btn btn-secondary" id="retry-btn">🔄 Thử lại</button>
+          </div>
+        </div></div>`;
+      container.querySelector('#retry-btn').addEventListener('click', () => startExercise(mode));
+    }
+
+    renderQuestion();
+  }
+
+  showModeSelect();
+}
