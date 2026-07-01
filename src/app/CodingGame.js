@@ -1,9 +1,10 @@
-﻿/* ====================================
+/* ====================================
    Molop1 V2.1 - Coding Game (Maze)
    Fixed: collect letter at start position
    ==================================== */
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
+import { escapeSpeechAttr } from '../utils/speechText.js';
 
 export function renderCodingGame(container, params) {
   const { week, day } = params;
@@ -35,7 +36,7 @@ export function renderCodingGame(container, params) {
       </div>
       <div class="game-container">
         <div class="section-badge practice">🎮 Thực hành - Coding</div>
-        <div class="instruction-box">${coding.instruction} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`${coding.instruction}`).replace(/\"/g, '&quot;')}">🔊</button></div>
+        <div class="instruction-box">${coding.instruction} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(coding.instruction)}">🔊</button></div>
         
         <div class="target-word">
           Từ cần ghép: <span>"${coding.targetWord}"</span>

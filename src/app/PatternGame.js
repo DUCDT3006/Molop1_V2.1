@@ -1,9 +1,10 @@
-﻿/* ====================================
+/* ====================================
    Molop1 V2.1 - Pattern Game (Tìm Quy luật)
    Dãy số + Dãy hình + Dãy màu sắc
    ==================================== */
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
+import { escapeSpeechAttr } from '../utils/speechText.js';
 
 export function renderPatternGame(container, params) {
   const { week, day } = params;
@@ -60,7 +61,7 @@ export function renderPatternGame(container, params) {
             <div class="progress-bar-fill" style="width:${(currentQ / patterns.length) * 100}%"></div>
           </div>
 
-          <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`${q.text}`).replace(/\"/g, '&quot;')}">🔊</button></div>
+          <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(q.text)}">🔊</button></div>
           ${sequenceHTML}
 
           <div id="hint-area" style="min-height:36px;text-align:center;margin:8px 0"></div>
