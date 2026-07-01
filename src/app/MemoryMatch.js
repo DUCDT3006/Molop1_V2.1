@@ -5,6 +5,7 @@
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
 import { TTS_CONSTANTS } from '../data/ttsTextRegistry.js';
+import { escapeSpeechAttr } from '../utils/speechText.js';
 
 export function renderMemoryMatch(container, params) {
   const { week, day } = params;
@@ -42,7 +43,7 @@ export function renderMemoryMatch(container, params) {
       </div>
       <div class="game-container">
         <div class="section-badge practice">🎮 Thực hành - Memory</div>
-        <div class="instruction-box">${TTS_CONSTANTS.MEMORY_INSTRUCTION} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${TTS_CONSTANTS.MEMORY_INSTRUCTION}">🔊</button></div>
+        <div class="instruction-box">${TTS_CONSTANTS.MEMORY_INSTRUCTION} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(TTS_CONSTANTS.MEMORY_INSTRUCTION)}">🔊</button></div>
 
         <div class="memory-stats">
           <div class="memory-stat">
