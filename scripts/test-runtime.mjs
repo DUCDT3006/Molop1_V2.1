@@ -62,7 +62,7 @@ async function testRoute(page, route, routeName) {
   });
 
   await page.goto(`${BASE_URL}/${route}`, { waitUntil: 'networkidle0' });
-  await page.waitForTimeout(1000);
+  await new Promise(r => setTimeout(r, 1000));
 
   // Find all TTS buttons
   const ttsButtons = await page.$$('.tts-btn');
@@ -84,7 +84,7 @@ async function testRoute(page, route, routeName) {
   if (ttsButtons.length > 0) {
     console.log('  Clicking first TTS button...');
     await ttsButtons[0].click();
-    await page.waitForTimeout(1000);
+    await new Promise(r => setTimeout(r, 1000));
 
     if (errors.length > 0) {
       throw new Error(`Console errors after clicking TTS button on ${routeName}: ${errors.join(', ')}`);
@@ -121,7 +121,7 @@ async function testSudoku(page) {
     try {
       // Navigate to sudoku
       await page.goto(`${BASE_URL}/#sudoku/1/1`, { waitUntil: 'networkidle0' });
-      await page.waitForTimeout(1500);
+      await new Promise(r => setTimeout(r, 1500));
 
       // Wait for size selection screen
       await page.waitForSelector('.size-card, .sudoku-size-option, button', { timeout: 5000 });
@@ -143,7 +143,7 @@ async function testSudoku(page) {
         throw new Error(`Could not find size button for ${config.size}`);
       }
 
-      await page.waitForTimeout(1000);
+      await new Promise(r => setTimeout(r, 1000));
 
       // Wait for mode selection screen
       await page.waitForSelector('button', { timeout: 5000 });
@@ -165,7 +165,7 @@ async function testSudoku(page) {
         throw new Error(`Could not find mode button for ${config.mode}`);
       }
 
-      await page.waitForTimeout(2000);
+      await new Promise(r => setTimeout(r, 2000));
 
       // Wait for grid to render
       await page.waitForSelector('.sudoku-cell, .cell', { timeout: 5000 });
@@ -183,7 +183,7 @@ async function testSudoku(page) {
       if (emptyCells.length > 0) {
         console.log(`  Found ${emptyCells.length} empty cell(s), clicking one...`);
         await emptyCells[0].click();
-        await page.waitForTimeout(500);
+        await new Promise(r => setTimeout(r, 500));
       } else {
         console.log('  No empty cells found (puzzle might be complete or selector different)');
       }
