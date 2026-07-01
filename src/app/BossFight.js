@@ -1,9 +1,8 @@
-/* ====================================
+﻿/* ====================================
    Molop1 V2.1 - Boss Fight (with confirm button)
    ==================================== */
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, unlockWeek, showConfetti } from '../data/state.js';
-import { escapeSpeechAttr } from '../utils/speechText.js';
 
 export function renderBossFight(container, params) {
   const { week, day } = params;
@@ -66,4 +65,61 @@ export function renderBossFight(container, params) {
         <div class="game-card" style="text-align:left">
           <div class="question-counter">Câu ${currentQ + 1} / ${questions.length}</div>
           <div class="progress-bar" style="margin-bottom:16px">
-            <div class="progress-bar-fill" style="width:${(currentQ / questions.length) * 100
+            <div class="progress-bar-fill" style="width:${(currentQ / questions.length) * 100}%"></div>
+          </div>
+          <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`${q.text}`).replace(/\"/g, '&quot;')}">🔊</button></div>
+          <div class="quiz-options">
+            ${q.options.map(opt => `<button class="quiz-option" data-val="${opt}">${opt}</button>`).join('')}
+          </div>
+          <div style="text-align:center;margin-top:16px">
+            <button class="btn btn-success btn-lg" id="confirm-btn" disabled>✅ Xác nhận</button>
+          </div>
+        </div>
+      </div>`;
+
+    const optBtns = container.querySelectorAll('.quiz-option');
+    const confirmBtn = container.querySelector('#confirm-btn');
+
+    optBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        optBtns.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedAnswer = btn.dataset.val;
+        confirmBtn.disabled = false;
+      });
+    });
+
+    confirmBtn.addEventListener('click', () => {
+      if (selectedAnswer === null) return;
+      const isCorrect = selectedAnswer === q.answer;
+      optBtns.forEach(b => {
+        b.disabled = true;
+        if (b.dataset.val === q.answer) b.classList.add('correct');
+        if (b.classList.contains('selected') && !isCorrect) b.classList.add('incorrect');
+      });
+      confirmBtn.disabled = true;
+      if (isCorrect) { correctCount++; bossHP = Math.max(0, bossHP - hpPerQ); const hp = container.querySelector('#boss-hp'); if (hp) hp.style.width = `${bossHP}%`; }
+      setTimeout(() => { currentQ++; if (currentQ < questions.length) renderQuestion(); else showResults(); }, 1300);
+    });
+  }
+
+  function showResults() {
+    const score = correctCount, isVictory = score >= 6;
+    if (isVictory) { unlockWeek(week + 1); showConfetti(); }
+    let rating; if (score >= 9) rating='excellent'; else if (score >= 6) rating='good'; else rating='try';
+    markComplete(week, day || 5, 'boss', rating);
+    container.innerHTML = `
+      <div class="reward-screen" style="position:relative"><div class="reward-content">
+        <div class="reward-emoji">${isVictory ? '🏆' : '💪'}</div>
+        <div class="reward-title">${isVictory ? 'Chiến thắng! 🎉' : 'Cố gắng thêm nào!'}</div>
+        <div class="score-display">${score}/10</div>
+        <div class="reward-stars">${isVictory ? '⭐⭐⭐' : '⭐'}</div>
+        <div class="reward-subtitle">${isVictory ? `Đã đánh bại ${lesson.bossName}! Tuần ${week+1} đã mở khóa!` : `Hãy ôn lại bài và thử lại nhé!`}</div>
+        <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px">
+          <button class="btn btn-primary" onclick="navigateTo('#dashboard')">🏠 Về trang chủ</button>
+          ${!isVictory ? `<button class="btn btn-secondary" onclick="navigateTo('#boss/${week}/${day||5}')">🔄 Thử lại</button>` : ''}
+        </div>
+      </div></div>`;
+  }
+  renderIntro();
+}
