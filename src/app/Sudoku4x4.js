@@ -4,6 +4,7 @@
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
 import { TTS_CONSTANTS } from '../data/ttsTextRegistry.js';
+import { escapeSpeechAttr } from '../utils/speechText.js';
 
 export function renderSudoku(container, params) {
   const { week, day } = params;
@@ -31,7 +32,7 @@ export function renderSudoku(container, params) {
       </div>
       <div class="game-container">
         <div class="section-badge practice">🎮 Thực hành - Sudoku</div>
-        <div class="instruction-box">${TTS_CONSTANTS.EXTRA_MODE_SELECT} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${TTS_CONSTANTS.EXTRA_MODE_SELECT}">🔊</button></div>
+        <div class="instruction-box">${TTS_CONSTANTS.SUDOKU_LEVEL_SELECT} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(TTS_CONSTANTS.SUDOKU_LEVEL_SELECT)}">🔊</button></div>
         <div class="level-select-grid">
           ${levels.map(lv => `
             <div class="level-card ${lv.unlocked ? 'unlocked' : 'locked'}" data-level="${lv.id}">
@@ -93,6 +94,19 @@ export function renderSudoku(container, params) {
 
     function renderGrid() {
       const levelNames = { 1: 'Dễ (3×3)', 2: 'Trung bình (4×4)', 3: 'Nâng cao (4×4 Khó)' };
+      
+      // Determine instruction based on size
+      let instruction;
+      if (size === 3) {
+        instruction = TTS_CONSTANTS.SUDOKU_INSTRUCTION_3x3;
+      } else if (size === 4) {
+        instruction = TTS_CONSTANTS.SUDOKU_INSTRUCTION_4x4;
+      } else if (size === 6) {
+        instruction = TTS_CONSTANTS.SUDOKU_INSTRUCTION_6x6;
+      } else {
+        instruction = TTS_CONSTANTS.SUDOKU_INSTRUCTION_4x4; // fallback
+      }
+
       container.innerHTML = `
         <div class="header-bar">
           <button class="back-btn" id="back-to-levels">←</button>
@@ -101,7 +115,7 @@ export function renderSudoku(container, params) {
         </div>
         <div class="game-container">
           <div class="section-badge practice">🎮 Level ${level}</div>
-          <div class="instruction-box">${instruction} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${instruction}">🔊</button></div>
+          <div class="instruction-box">${instruction} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(instruction)}">🔊</button></div>
           <div style="text-align:center">
             <div class="sudoku-grid sudoku-${size}x${size}" id="sudoku-grid">
               ${grid.map((row, r) => row.map((val, c) => {
