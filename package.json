@@ -9,16 +9,17 @@
     "preview": "vite preview",
     "generate:tts": "node scripts/generate-tts-assets.mjs",
     "audit:tts": "node scripts/audit-tts-coverage.mjs",
+    "test:smoke": "node scripts/test-runtime.mjs",
     "predeploy": "npm run generate:tts && npm run audit:tts && npm run build",
     "deploy": "gh-pages -d dist"
   },
   "devDependencies": {
     "gh-pages": "^6.3.0",
+    "puppeteer": "^25.2.1",
     "typescript": "~6.0.2",
     "vite": "^8.0.12"
   },
   "dependencies": {
-    "lucide-react": "^1.21.0",
-    "puppeteer": "^25.2.1"
+    "lucide-react": "^1.21.0"
   }
 }
