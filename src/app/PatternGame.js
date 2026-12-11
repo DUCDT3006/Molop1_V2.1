@@ -5,6 +5,7 @@
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
+import { createLifecycle } from '../utils/lifecycle.js';
 
 export function renderPatternGame(container, params) {
   const { week, day } = params;
@@ -15,6 +16,7 @@ export function renderPatternGame(container, params) {
     return;
   }
 
+  const { safeTimeout } = createLifecycle();
   const patterns = lesson.patterns;
   let currentQ = 0, correctCount = 0, selectedAnswer = null;
   let hintUsed = false;
@@ -92,15 +94,15 @@ export function renderPatternGame(container, params) {
 
     confirmBtn.addEventListener('click', () => {
       if (selectedAnswer === null) return;
-      const isCorrect = selectedAnswer === String(q.answer);
+      const isCorrect = String(selectedAnswer) === String(q.answer);
       optBtns.forEach(b => {
         b.disabled = true;
-        if (b.dataset.val === String(q.answer)) b.classList.add('correct');
+        if (String(b.dataset.val) === String(q.answer)) b.classList.add('correct');
         if (b.classList.contains('selected') && !isCorrect) b.classList.add('incorrect');
       });
       confirmBtn.disabled = true;
       if (isCorrect) correctCount++;
-      setTimeout(() => { currentQ++; if (currentQ < patterns.length) renderQuestion(); else showResults(); }, 1200);
+      safeTimeout(() => { currentQ++; if (currentQ < patterns.length) renderQuestion(); else showResults(); }, 1200);
     });
 
     hintBtn.addEventListener('click', () => {

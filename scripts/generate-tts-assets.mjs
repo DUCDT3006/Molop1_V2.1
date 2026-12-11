@@ -1,12 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import util from 'util';
 import { normalizeForSpeech, hashSpeechText } from '../src/utils/speechText.js';
 import { collectTtsTexts } from '../src/data/ttsTextRegistry.js';
 
-const execAsync = util.promisify(exec);
+const execFileAsync = util.promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
@@ -31,30 +31,29 @@ async function extractTexts() {
 async function generateTTS() {
   const texts = await extractTexts();
   console.log(`Tìm thấy ${texts.length} câu cần tạo TTS.`);
-  
+
   const manifest = {};
   let successCount = 0;
   let failCount = 0;
 
   for (const rawText of texts) {
     if (!rawText || typeof rawText !== 'string') continue;
-    
+
     const cleanText = normalizeForSpeech(rawText);
     if (!cleanText) continue;
-    
+
     const hash = hashSpeechText(cleanText);
     const filename = `${hash}.mp3`;
     const outputPath = path.join(publicTtsDir, filename);
-    
-    manifest[hash] = {
-      text: rawText,
-      clean: cleanText,
-      src: `/Molop1_V2.1/tts/${filename}`
-    };
 
     if (fs.existsSync(outputPath)) {
       const stats = fs.statSync(outputPath);
       if (stats.size > 0) {
+        manifest[hash] = {
+          text: rawText,
+          clean: cleanText,
+          src: `/Molop1_V2.1/tts/${filename}`
+        };
         successCount++;
         continue;
       }
@@ -63,10 +62,20 @@ async function generateTTS() {
     try {
       console.log(`Đang tạo TTS cho: "${cleanText}"`);
       // Rate -8% and pitch +2Hz for HoaiMy
-      const cmd = `edge-tts --voice vi-VN-HoaiMyNeural --rate=-8% --pitch=+2Hz --text "${cleanText.replace(/"/g, '\\"')}" --write-media "${outputPath}"`;
-      await execAsync(cmd);
-      
+      await execFileAsync('edge-tts', [
+        '--voice', 'vi-VN-HoaiMyNeural',
+        '--rate=-8%',
+        '--pitch=+2Hz',
+        '--text', cleanText,
+        '--write-media', outputPath
+      ], { timeout: 30000 });
+
       if (fs.existsSync(outputPath) && fs.statSync(outputPath).size > 0) {
+        manifest[hash] = {
+          text: rawText,
+          clean: cleanText,
+          src: `/Molop1_V2.1/tts/${filename}`
+        };
         successCount++;
         // Thêm delay 500ms để tránh rate limit của edge-tts
         await new Promise(resolve => setTimeout(resolve, 500));
@@ -87,11 +96,11 @@ async function generateTTS() {
 
   // Save the JSON manifest to public
   fs.writeFileSync(path.join(publicTtsDir, 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
-  
+
   // Save the JS manifest to src/data/ttsManifest.js
   const jsManifestContent = `// Auto-generated file. DO NOT EDIT.\nexport const ttsManifest = ${JSON.stringify(manifest, null, 2)};\n`;
   fs.writeFileSync(path.join(rootDir, 'src', 'data', 'ttsManifest.js'), jsManifestContent, 'utf8');
-  
+
   console.log(`\nHoàn thành! Thành công: ${successCount}. Thất bại: ${failCount}.`);
   if (failCount > 0) {
     console.error("CẢNH BÁO: Có một số file không tạo được. Vui lòng kiểm tra lại edge-tts.");

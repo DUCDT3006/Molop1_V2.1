@@ -3,6 +3,8 @@
    ==================================== */
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
+import { escapeSpeechAttr } from '../utils/speechText.js';
+import { createLifecycle } from '../utils/lifecycle.js';
 
 export function renderAdvancedQuiz(container, params) {
   const { week, day } = params;
@@ -14,9 +16,9 @@ export function renderAdvancedQuiz(container, params) {
   let currentQ = 0, correctCount = 0, selectedAnswer = null;
   let timerInterval = null, timeLeft = 45;
 
-  if (window.registerCleanup) {
-    window.registerCleanup(() => { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } });
-  }
+  const { safeTimeout, isDisposed } = createLifecycle(() => {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  });
 
   function renderQuestion() {
     const q = questions[currentQ];
@@ -47,7 +49,7 @@ export function renderAdvancedQuiz(container, params) {
           <div style="text-align:right;font-size:0.85rem;color:var(--text-muted);margin-bottom:12px">
             ⏱️ <span id="timer-text">${timeLeft}s</span>
           </div>
-          <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`${q.text}`).replace(/\"/g, '&quot;')}">🔊</button></div>
+          <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(q.text)}">🔊</button></div>
           ${q.image ? `<div style="text-align:center;font-size:2.5rem;margin:12px 0;letter-spacing:8px">${q.image}</div>` : ''}
           <div class="quiz-options">
             ${q.options.map(opt => `<button class="quiz-option" data-val="${opt}">${opt}</button>`).join('')}
@@ -78,6 +80,7 @@ export function renderAdvancedQuiz(container, params) {
 
     // Start timer
     timerInterval = setInterval(() => {
+      if (isDisposed()) { clearInterval(timerInterval); timerInterval = null; return; }
       timeLeft--;
       const fill = container.querySelector('#timer-fill');
       const text = container.querySelector('#timer-text');
@@ -86,9 +89,9 @@ export function renderAdvancedQuiz(container, params) {
       if (timeLeft <= 0) {
         clearInterval(timerInterval); timerInterval = null;
         if (selectedAnswer === null) {
-          optBtns.forEach(b => { b.disabled = true; if (b.dataset.val === q.answer) b.classList.add('correct'); });
+          optBtns.forEach(b => { b.disabled = true; if (String(b.dataset.val) === String(q.answer)) b.classList.add('correct'); });
           confirmBtn.disabled = true;
-          setTimeout(() => nextQuestion(), 1500);
+          safeTimeout(() => nextQuestion(), 1500);
         } else {
           checkAnswer(optBtns, confirmBtn);
         }
@@ -98,15 +101,15 @@ export function renderAdvancedQuiz(container, params) {
 
   function checkAnswer(optBtns, confirmBtn) {
     const q = questions[currentQ];
-    const isCorrect = selectedAnswer === q.answer;
+    const isCorrect = String(selectedAnswer) === String(q.answer);
     optBtns.forEach(b => {
       b.disabled = true;
-      if (b.dataset.val === q.answer) b.classList.add('correct');
+      if (String(b.dataset.val) === String(q.answer)) b.classList.add('correct');
       if (b.classList.contains('selected') && !isCorrect) b.classList.add('incorrect');
     });
     confirmBtn.disabled = true;
     if (isCorrect) correctCount++;
-    setTimeout(() => nextQuestion(), 1200);
+    safeTimeout(() => nextQuestion(), 1200);
   }
 
   function nextQuestion() {

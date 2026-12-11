@@ -3,6 +3,7 @@
    ==================================== */
 import { getLesson } from '../data/lessons.js';
 import { getState, isComplete, getDayProgress } from '../data/state.js';
+import { escapeSpeechAttr } from '../utils/speechText.js';
 
 export function renderDailyLesson(container, params) {
   const { week, day } = params;
@@ -69,7 +70,7 @@ export function renderDailyLesson(container, params) {
     }).join('');
   }
 
-  const extraDone = isComplete(week, day, 'extra');
+  const extraDone = isComplete(week, day, 'extra') || ['review', 'practice', 'challenge'].some(m => isComplete(week, day, `extra-${m}`));
 
   container.innerHTML = `
     <div class="header-bar">
@@ -78,7 +79,7 @@ export function renderDailyLesson(container, params) {
       <div class="star-counter">⭐ ${state.stars}</div>
     </div>
     <div class="daily-container">
-      <div class="instruction-box">${lesson.theme} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`${lesson.theme}`).replace(/\"/g, '&quot;')}">🔊</button></div>
+      <div class="instruction-box">${lesson.theme} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(lesson.theme)}">🔊</button></div>
 
       ${lesson.curriculumRef ? `<div class="curriculum-ref">📋 Theo CT GDPT 2018: ${lesson.curriculumRef}</div>` : ''}
 

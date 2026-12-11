@@ -24,12 +24,22 @@ function isGithubPagesHost() {
   return typeof window !== 'undefined' && window.location.hostname.endsWith('github.io');
 }
 
-export function playTTS(text, button = null) {
+export function stopTTS() {
   if (currentAudio) {
-    currentAudio.pause();
-    currentAudio.currentTime = 0;
-    if (currentButton) setButtonState(currentButton, 'idle');
+    try {
+      currentAudio.pause();
+      currentAudio.currentTime = 0;
+    } catch {}
+    currentAudio = null;
   }
+  if (currentButton) {
+    setButtonState(currentButton, 'idle');
+    currentButton = null;
+  }
+}
+
+export function playTTS(text, button = null) {
+  stopTTS();
   
   const cleanText = normalizeForSpeech(text);
   if (!cleanText) return;

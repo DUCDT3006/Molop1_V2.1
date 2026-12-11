@@ -3,6 +3,8 @@
    ==================================== */
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
+import { escapeSpeechAttr } from '../utils/speechText.js';
+import { createLifecycle } from '../utils/lifecycle.js';
 
 export function renderSupermarket(container, params) {
   const { week, day } = params;
@@ -14,9 +16,9 @@ export function renderSupermarket(container, params) {
     return;
   }
 
+  const { safeTimeout } = createLifecycle();
   const shop = lesson.supermarket;
   let cart = {}; // { itemId: quantity }
-  let phase = 'shopping'; // 'shopping', 'checkout', 'change-quiz'
 
   function getTotal() {
     let total = 0;
@@ -34,6 +36,7 @@ export function renderSupermarket(container, params) {
     const total = getTotal();
     const overBudget = total > shop.budget;
     const cartItems = getCartItems();
+    const totalItems = Object.values(cart).reduce((sum, q) => sum + q, 0);
 
     container.innerHTML = `
       <div class="header-bar">
@@ -43,11 +46,11 @@ export function renderSupermarket(container, params) {
       </div>
       <div class="game-container">
         <div class="section-badge practice">🎮 Thực hành - Siêu thị</div>
-        <div class="instruction-box">${shop.instruction} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`${shop.instruction}`).replace(/\"/g, '&quot;')}">🔊</button></div>
+        <div class="instruction-box">${shop.instruction} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(shop.instruction)}">🔊</button></div>
 
         <div class="budget-display ${overBudget ? 'over-budget' : ''}">
           💰 Ví tiền: <span class="budget-amount">${shop.budget} xu</span>
-          ${total > 0 ? `<br><span style="font-size:0.95rem;color:${overBudget ? 'var(--danger)' : 'var(--text-muted)'}">Đã chi: ${total} xu | Còn lại: ${shop.budget - total} xu</span>` : ''}
+          ${total > 0 ? `<br><span style="font-size:0.95rem;color:${overBudget ? 'var(--danger)' : 'var(--text-muted)'}">Đã chọn: ${totalItems} món | Đã chi: ${total} xu | Còn lại: ${shop.budget - total} xu</span>` : ''}
         </div>
 
         <div class="shop-grid">
@@ -161,7 +164,7 @@ export function renderSupermarket(container, params) {
 
         if (isCorrect) {
           btn.classList.add('correct');
-          setTimeout(() => {
+          safeTimeout(() => {
             markComplete(week, day, 'supermarket', 'excellent');
             showConfetti();
             showFinalReward(total, change);
@@ -171,7 +174,7 @@ export function renderSupermarket(container, params) {
           container.querySelectorAll('.quiz-option').forEach(b => {
             if (parseInt(b.dataset.val) === change) b.classList.add('correct');
           });
-          setTimeout(() => {
+          safeTimeout(() => {
             markComplete(week, day, 'supermarket', 'good');
             showFinalReward(total, change);
           }, 1500);

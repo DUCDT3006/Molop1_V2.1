@@ -43,9 +43,11 @@ export function isComplete(week, day, activity) {
   return !!getState().completed[`w${week}d${day}-${activity}`];
 }
 
-export function getDayProgress(week, day) {
+export function getDayProgress(week, day, isBossDay = false) {
   const s = getState();
-  const activities = ['basic-math', 'basic-viet', 'coding', 'sudoku', 'memory', 'supermarket', 'pattern', 'math-puzzle', 'advanced'];
+  const activities = isBossDay
+    ? ['boss']
+    : ['basic-math', 'basic-viet', 'coding', 'sudoku', 'memory', 'supermarket', 'pattern', 'math-puzzle', 'advanced'];
   let done = 0;
   activities.forEach(a => {
     if (s.completed[`w${week}d${day}-${a}`]) done++;

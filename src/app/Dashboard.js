@@ -23,12 +23,12 @@ export function renderDashboard(container) {
       </div>
       <div class="dashboard-grid">
         ${lessons.map((lesson, i) => {
-          const prog = getDayProgress(week, lesson.day);
-          const prevProg = i > 0 ? getDayProgress(week, lessons[i - 1].day) : { percent: 100 };
+          const isBoss = lesson.isBossDay;
+          const prog = getDayProgress(week, lesson.day, isBoss);
+          const prevProg = i > 0 ? getDayProgress(week, lessons[i - 1].day, lessons[i - 1].isBossDay) : { percent: 100 };
           const isUnlocked = i === 0 || prevProg.percent >= 50;
           const isCompleted = prog.percent === 100;
           const isActive = isUnlocked && !isCompleted;
-          const isBoss = lesson.isBossDay;
 
           let cardClass = 'day-card';
           if (!isUnlocked) cardClass += ' locked';
@@ -44,7 +44,7 @@ export function renderDashboard(container) {
               <div class="progress-bar">
                 <div class="progress-bar-fill" style="width:${prog.percent}%"></div>
               </div>
-              <div style="margin-top:8px;font-size:0.8rem;color:var(--text-muted)">${prog.done}/${prog.total} hoạt động</div>
+              <div style="margin-top:8px;font-size:0.8rem;color:var(--text-muted)">${prog.done}/${prog.total} ${isBoss ? 'trận Boss' : 'hoạt động'}</div>
             </div>
           `;
         }).join('')}

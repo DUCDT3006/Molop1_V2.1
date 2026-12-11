@@ -4,6 +4,8 @@
    ==================================== */
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
+import { escapeSpeechAttr } from '../utils/speechText.js';
+import { createLifecycle } from '../utils/lifecycle.js';
 
 export function renderMathPuzzle(container, params) {
   const { week, day } = params;
@@ -14,6 +16,7 @@ export function renderMathPuzzle(container, params) {
     return;
   }
 
+  const { safeTimeout } = createLifecycle();
   const puzzles = lesson.mathPuzzles;
   let currentQ = 0, correctCount = 0, selectedAnswer = null;
 
@@ -49,7 +52,7 @@ export function renderMathPuzzle(container, params) {
             <div class="progress-bar-fill" style="width:${(currentQ / puzzles.length) * 100}%"></div>
           </div>
 
-          <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`${q.text}`).replace(/\"/g, '&quot;')}">🔊</button></div>
+          <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(q.text)}">🔊</button></div>
 
           ${q.image ? `<div class="puzzle-visual">${q.image}</div>` : ''}
           ${q.illustration ? `<div class="puzzle-illustration">${q.illustration}</div>` : ''}
@@ -80,10 +83,10 @@ export function renderMathPuzzle(container, params) {
 
     confirmBtn.addEventListener('click', () => {
       if (selectedAnswer === null) return;
-      const isCorrect = selectedAnswer === String(q.answer);
+      const isCorrect = String(selectedAnswer) === String(q.answer);
       optBtns.forEach(b => {
         b.disabled = true;
-        if (b.dataset.val === String(q.answer)) b.classList.add('correct');
+        if (String(b.dataset.val) === String(q.answer)) b.classList.add('correct');
         if (b.classList.contains('selected') && !isCorrect) b.classList.add('incorrect');
       });
       confirmBtn.disabled = true;
@@ -98,7 +101,7 @@ export function renderMathPuzzle(container, params) {
         }
       }
 
-      setTimeout(() => { currentQ++; if (currentQ < puzzles.length) renderPuzzle(); else showResults(); }, 1800);
+      safeTimeout(() => { currentQ++; if (currentQ < puzzles.length) renderPuzzle(); else showResults(); }, 1800);
     });
   }
 

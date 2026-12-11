@@ -5,6 +5,7 @@ import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
 import { TTS_CONSTANTS } from '../data/ttsTextRegistry.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
+import { createLifecycle } from '../utils/lifecycle.js';
 
 export function renderExtraExercise(container, params) {
   const { week, day } = params;
@@ -12,6 +13,7 @@ export function renderExtraExercise(container, params) {
   const state = getState();
   if (!lesson) { container.innerHTML = '<div style="padding:40px;text-align:center"><h2>Không tìm thấy bài học</h2></div>'; return; }
 
+  const { safeTimeout } = createLifecycle();
   let currentMode = null; // 'review', 'practice', 'challenge'
 
   function showModeSelect() {
@@ -151,15 +153,15 @@ export function renderExtraExercise(container, params) {
 
       confirmBtn.addEventListener('click', () => {
         if (selectedAnswer === null) return;
-        const isCorrect = selectedAnswer === q.answer;
+        const isCorrect = String(selectedAnswer) === String(q.answer);
         optBtns.forEach(b => {
           b.disabled = true;
-          if (b.dataset.val === q.answer) b.classList.add('correct');
+          if (String(b.dataset.val) === String(q.answer)) b.classList.add('correct');
           if (b.classList.contains('selected') && !isCorrect) b.classList.add('incorrect');
         });
         confirmBtn.disabled = true;
         if (isCorrect) correct++;
-        setTimeout(() => { currentQ++; if (currentQ < questions.length) renderQuestion(); else showResults(); }, 1300);
+        safeTimeout(() => { currentQ++; if (currentQ < questions.length) renderQuestion(); else showResults(); }, 1300);
       });
     }
 

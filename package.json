@@ -16,10 +16,6 @@
   "devDependencies": {
     "gh-pages": "^6.3.0",
     "puppeteer": "^25.2.1",
-    "typescript": "~6.0.2",
     "vite": "^8.0.12"
-  },
-  "dependencies": {
-    "lucide-react": "^1.21.0"
   }
 }

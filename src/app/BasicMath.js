@@ -3,6 +3,8 @@
    ==================================== */
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
+import { escapeSpeechAttr } from '../utils/speechText.js';
+import { createLifecycle } from '../utils/lifecycle.js';
 
 export function renderBasicMath(container, params) {
   const { week, day } = params;
@@ -10,6 +12,7 @@ export function renderBasicMath(container, params) {
   const state = getState();
   if (!lesson) { container.innerHTML = '<div style="padding:40px;text-align:center"><h2>Không tìm thấy bài học</h2></div>'; return; }
 
+  const { safeTimeout } = createLifecycle();
   const questions = lesson.basicMath.questions;
   let currentQ = 0, correctCount = 0, selectedAnswer = null;
 
@@ -24,13 +27,13 @@ export function renderBasicMath(container, params) {
       </div>
       <div class="game-container">
         <div class="section-badge basic">📚 Cơ bản - Toán</div>
-        <div class="instruction-box">${lesson.basicMath.instruction} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`${lesson.basicMath.instruction}`).replace(/\"/g, '&quot;')}">🔊</button></div>
+        <div class="instruction-box">${lesson.basicMath.instruction} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(lesson.basicMath.instruction)}">🔊</button></div>
         <div class="game-card">
           <div class="question-counter">Câu ${currentQ + 1} / ${questions.length}</div>
           <div class="progress-bar" style="margin-bottom:20px">
             <div class="progress-bar-fill" style="width:${(currentQ / questions.length) * 100}%"></div>
           </div>
-          <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${String(`${q.text}`).replace(/\"/g, '&quot;')}">🔊</button></div>
+          <div class="question-text">${q.text} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(q.text)}">🔊</button></div>
           <div class="quiz-options" id="options">
             ${q.options.map((opt, i) => `<button class="quiz-option" data-val="${opt}" id="opt-${i}">${opt}</button>`).join('')}
           </div>
@@ -64,7 +67,7 @@ export function renderBasicMath(container, params) {
       confirmBtn.disabled = true;
       if (isCorrect) correctCount++;
 
-      setTimeout(() => {
+      safeTimeout(() => {
         currentQ++;
         if (currentQ < questions.length) renderQuestion();
         else showResults();

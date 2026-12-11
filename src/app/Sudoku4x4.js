@@ -5,6 +5,7 @@ import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
 import { TTS_CONSTANTS } from '../data/ttsTextRegistry.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
+import { createLifecycle } from '../utils/lifecycle.js';
 
 export function renderSudoku(container, params) {
   const { week, day } = params;
@@ -12,8 +13,7 @@ export function renderSudoku(container, params) {
   const state = getState();
   if (!lesson) { container.innerHTML = '<div style="padding:40px;text-align:center"><h2>Không tìm thấy bài học</h2></div>'; return; }
 
-  const sudokuKey = `sudoku-level-w${week}d${day}`;
-  let unlockedLevel = parseInt(localStorage.getItem(sudokuKey)) || 1;
+  const { safeTimeout } = createLifecycle();
   let selectedSize = null;
   let selectedMode = null;
 
@@ -177,23 +177,27 @@ export function renderSudoku(container, params) {
 
   function getSudokuData(sizeStr, mode) {
     const size = parseInt(sizeStr.split('x')[0], 10);
-    const symbols = getSymbols(size, mode);
 
     if (size === 3) {
-      const solution = [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
-      const initial = [[0, -1, 2], [-1, 2, -1], [2, -1, 1]];
+      const def = lesson.sudoku3x3;
+      const solution = def?.solution || [[0, 1, 2], [1, 2, 0], [2, 0, 1]];
+      const initial = def?.initial || [[0, -1, 2], [-1, 2, -1], [2, -1, 1]];
+      const symbols = mode === 'shape' && def?.symbols?.length === 3 ? def.symbols : getSymbols(3, mode);
       validateSudokuDefinition(size, initial, solution);
       return { size: 3, symbols, initial, solution };
     }
-    
+
     if (size === 4) {
-      const solution = [[0, 3, 2, 1], [1, 2, 3, 0], [2, 1, 0, 3], [3, 0, 1, 2]];
-      const initial = [[0, -1, 2, -1], [-1, 2, -1, 0], [2, -1, 0, -1], [-1, 0, -1, 2]];
+      const def = lesson.sudoku;
+      const solution = def?.solution || [[0, 3, 2, 1], [1, 2, 3, 0], [2, 1, 0, 3], [3, 0, 1, 2]];
+      const initial = def?.initial || [[0, -1, 2, -1], [-1, 2, -1, 0], [2, -1, 0, -1], [-1, 0, -1, 2]];
+      const symbols = mode === 'shape' && def?.symbols?.length === 4 ? def.symbols : getSymbols(4, mode);
       validateSudokuDefinition(size, initial, solution);
       return { size: 4, symbols, initial, solution };
     }
-    
+
     if (size === 6) {
+      const symbols = getSymbols(6, mode);
       const solution = [
         [0, 1, 2, 3, 4, 5],
         [3, 4, 5, 0, 1, 2],
@@ -213,8 +217,8 @@ export function renderSudoku(container, params) {
       validateSudokuDefinition(size, initial, solution);
       return { size: 6, symbols, initial, solution };
     }
-    
-    return { size: 3, symbols: ['1', '2', '3'], initial: [[0, -1, 2], [-1, 2, -1], [2, -1, 1]], solution: [[0, 1, 2], [1, 2, 0], [2, 0, 1]] };
+
+    return { size: 3, symbols: getSymbols(3, mode), initial: [[0, -1, 2], [-1, 2, -1], [2, -1, 1]], solution: [[0, 1, 2], [1, 2, 0], [2, 0, 1]] };
   }
 
   function startGame() {
@@ -225,16 +229,15 @@ export function renderSudoku(container, params) {
     let selectedCell = null;
 
     function renderGrid() {
-      let instruction;
-      if (size === 3) {
-        instruction = TTS_CONSTANTS.SUDOKU_INSTRUCTION_3x3;
-      } else if (size === 4) {
-        instruction = TTS_CONSTANTS.SUDOKU_INSTRUCTION_4x4;
-      } else if (size === 6) {
-        instruction = TTS_CONSTANTS.SUDOKU_INSTRUCTION_6x6;
-      } else {
-        instruction = TTS_CONSTANTS.SUDOKU_INSTRUCTION_4x4;
-      }
+      const ttsInstruction = size === 3
+        ? TTS_CONSTANTS.SUDOKU_INSTRUCTION_3x3
+        : size === 6
+          ? TTS_CONSTANTS.SUDOKU_INSTRUCTION_6x6
+          : TTS_CONSTANTS.SUDOKU_INSTRUCTION_4x4;
+
+      const displayInstruction = selectedMode === 'number'
+        ? `Điền số sao cho mỗi hàng và mỗi cột đều có đủ ${size} số khác nhau!`
+        : ttsInstruction;
 
       const modeLabel = selectedMode === 'number' ? 'Số' : 'Hình';
 
@@ -246,7 +249,7 @@ export function renderSudoku(container, params) {
         </div>
         <div class="game-container">
           <div class="section-badge practice">🎮 ${size}×${size} - ${modeLabel}</div>
-          <div class="instruction-box">${instruction} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(instruction)}">🔊</button></div>
+          <div class="instruction-box">${displayInstruction} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(ttsInstruction)}">🔊</button></div>
           <div style="text-align:center">
             <div class="sudoku-grid sudoku-${size}x${size}" id="sudoku-grid">
               ${grid.map((row, r) => row.map((val, c) => {
@@ -386,12 +389,12 @@ export function renderSudoku(container, params) {
       if (allCorrect) {
         markComplete(week, day, 'sudoku', size >= 6 ? 'excellent' : size >= 4 ? 'good' : 'ok');
         showConfetti();
-        setTimeout(() => {
+        safeTimeout(() => {
           container.innerHTML = `
             <div class="reward-screen" style="position:relative"><div class="reward-content">
               <div class="reward-emoji">🧩</div>
               <div class="reward-title">Giải Sudoku ${size}×${size} thành công!</div>
-              <div class="reward-stars">${'⭐'.repeat(size === 6 ? 3 : size === 4 ? 2 : 1)}</div>
+              <div class="reward-stars">${'⭐'.repeat(size === 6 ? 3 : size >= 4 ? 2 : 1)}</div>
               <div class="reward-subtitle">Xuất sắc! Bạn đã hoàn thành!</div>
               <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
                 <button class="btn btn-primary" onclick="navigateTo('#daily/${week}/${day}')">📋 Quay lại</button>

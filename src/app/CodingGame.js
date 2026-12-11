@@ -5,6 +5,7 @@
 import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
+import { createLifecycle } from '../utils/lifecycle.js';
 
 export function renderCodingGame(container, params) {
   const { week, day } = params;
@@ -16,6 +17,7 @@ export function renderCodingGame(container, params) {
     return;
   }
 
+  const { safeTimeout, isDisposed } = createLifecycle();
   const coding = lesson.coding;
   let commands = [];
   let robotPos = [...coding.startPos];
@@ -153,8 +155,10 @@ export function renderCodingGame(container, params) {
     }
     renderGame();
     await sleep(300);
+    if (isDisposed()) return;
 
     for (let i = 0; i < commands.length; i++) {
+      if (isDisposed()) return;
       const cmd = commands[i];
       let nextPos = [...robotPos];
       if (cmd === 'UP') nextPos[0]--;
@@ -183,6 +187,7 @@ export function renderCodingGame(container, params) {
       if (tags[i]) tags[i].style.background = 'var(--success)';
 
       await sleep(400);
+      if (isDisposed()) return;
     }
 
     // Check result
@@ -224,7 +229,7 @@ export function renderCodingGame(container, params) {
     `;
   }
 
-  function sleep(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
+  function sleep(ms) { return new Promise(resolve => safeTimeout(resolve, ms)); }
 
   renderGame();
 }

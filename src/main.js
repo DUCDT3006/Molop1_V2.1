@@ -2,7 +2,8 @@
    Molop1 V2.1 - Main App Entry & Router
    ==================================== */
 import './style.css';
-import { playTTS } from './utils/audio.js';
+import { playTTS, stopTTS } from './utils/audio.js';
+import { escapeSpeechAttr } from './utils/speechText.js';
 
 window.playTTS = playTTS;
 
@@ -58,6 +59,7 @@ window.registerCleanup = function(fn) {
 };
 
 function runCleanups() {
+  stopTTS();
   window._cleanups.forEach(fn => { try { fn(); } catch(e) {} });
   window._cleanups = [];
 }
@@ -90,7 +92,7 @@ async function navigate() {
     }
   } catch (e) {
     console.error('Navigation error:', e);
-    app.innerHTML = `<div style="padding:40px;text-align:center;"><h2>⚠️ Lỗi tải trang</h2><p>${e.message}</p><button class="btn btn-primary" onclick="window.location.hash='dashboard'">Về trang chủ</button></div>`;
+    app.innerHTML = `<div style="padding:40px;text-align:center;"><h2>⚠️ Lỗi tải trang</h2><p>${escapeSpeechAttr(e?.message || 'Lỗi không xác định')}</p><button class="btn btn-primary" onclick="window.location.hash='dashboard'">Về trang chủ</button></div>`;
   }
 
   // Load mascot
@@ -104,6 +106,33 @@ async function navigate() {
 
 window.addEventListener('hashchange', navigate);
 window.addEventListener('DOMContentLoaded', navigate);
+
+// Dark mode logic
+function initDarkMode() {
+  const isDarkMode = localStorage.getItem('molop_dark_mode') === 'true';
+  if (isDarkMode) {
+    document.documentElement.classList.add('dark-mode');
+  }
+
+  if (document.querySelector('.dark-mode-toggle')) return;
+
+  const toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.className = 'dark-mode-toggle';
+  toggleBtn.innerHTML = isDarkMode ? '☀️' : '🌙';
+  toggleBtn.title = isDarkMode ? 'Chuyển sang chế độ Sáng' : 'Chuyển sang chế độ Tối';
+  toggleBtn.setAttribute('aria-label', toggleBtn.title);
+  toggleBtn.onclick = () => {
+    document.documentElement.classList.toggle('dark-mode');
+    const isDark = document.documentElement.classList.contains('dark-mode');
+    localStorage.setItem('molop_dark_mode', isDark);
+    toggleBtn.innerHTML = isDark ? '☀️' : '🌙';
+    toggleBtn.title = isDark ? 'Chuyển sang chế độ Sáng' : 'Chuyển sang chế độ Tối';
+    toggleBtn.setAttribute('aria-label', toggleBtn.title);
+  };
+  document.body.appendChild(toggleBtn);
+}
+initDarkMode();
 
 // Global navigation helper
 window.navigateTo = function (hash) {

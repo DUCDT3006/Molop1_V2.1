@@ -5,36 +5,15 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { normalizeForSpeech } from './src/utils/speechText.js';
 
 const execFileAsync = promisify(execFile);
 const rootDir = dirname(fileURLToPath(import.meta.url));
 const ttsCacheDir = join(rootDir, '.tts-cache');
 const ttsJobs = new Map();
 
-function cleanTtsText(text) {
-  return text
-    .replace(/\bemoji\b/gi, ' biểu tượng ')
-    .replace(/\bAstro\b/g, ' át trô ')
-    .replace(/\bBoss Fight\b/gi, ' thử thách cuối tuần ')
-    .replace(/\bCoding\b/gi, ' lập trình ')
-    .replace(/\bMemory Match\b/gi, ' ghép thẻ nhớ ')
-    .replace(/\bSudoku\b/gi, ' su đô ku ')
-    .replace(/\bHSG\b/g, ' học sinh giỏi ')
-    .replace(/\bSGK\b/g, ' sách giáo khoa ')
-    .replace(/[\u{1F000}-\u{1FAFF}]/gu, ' ')
-    .replace(/[\u{2600}-\u{27BF}]/gu, ' ')
-    .replace(/[★☆✓✔✕✖→←↑↓↔↵]/g, ' ')
-    .replace(/[=]/g, ' bằng ')
-    .replace(/[+]/g, ' cộng ')
-    .replace(/[-]/g, ' trừ ')
-    .replace(/[<>]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 200);
-}
-
 async function synthesizeVietnamese(text) {
-  text = cleanTtsText(text);
+  text = normalizeForSpeech(text);
   mkdirSync(ttsCacheDir, { recursive: true });
   const hash = createHash('sha1').update(text).digest('hex');
   const outputPath = join(ttsCacheDir, `${hash}.mp3`);

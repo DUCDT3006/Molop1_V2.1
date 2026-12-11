@@ -1,9 +1,10 @@
 /* ====================================
    Molop1 V2.1 - Boss Fight (with confirm button)
    ==================================== */
-import { getLesson } from '../data/lessons.js';
+import { getLesson, getAllLessonsForWeek } from '../data/lessons.js';
 import { getState, markComplete, unlockWeek, showConfetti } from '../data/state.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
+import { createLifecycle } from '../utils/lifecycle.js';
 
 export function renderBossFight(container, params) {
   const { week, day } = params;
@@ -18,6 +19,7 @@ export function renderBossFight(container, params) {
     return;
   }
 
+  const { safeTimeout } = createLifecycle();
   const questions = lesson.bossFight;
   let currentQ = 0, correctCount = 0, selectedAnswer = null;
   let bossHP = 100;
@@ -92,30 +94,39 @@ export function renderBossFight(container, params) {
 
     confirmBtn.addEventListener('click', () => {
       if (selectedAnswer === null) return;
-      const isCorrect = selectedAnswer === q.answer;
+      const isCorrect = String(selectedAnswer) === String(q.answer);
       optBtns.forEach(b => {
         b.disabled = true;
-        if (b.dataset.val === q.answer) b.classList.add('correct');
+        if (String(b.dataset.val) === String(q.answer)) b.classList.add('correct');
         if (b.classList.contains('selected') && !isCorrect) b.classList.add('incorrect');
       });
       confirmBtn.disabled = true;
       if (isCorrect) { correctCount++; bossHP = Math.max(0, bossHP - hpPerQ); const hp = container.querySelector('#boss-hp'); if (hp) hp.style.width = `${bossHP}%`; }
-      setTimeout(() => { currentQ++; if (currentQ < questions.length) renderQuestion(); else showResults(); }, 1300);
+      safeTimeout(() => { currentQ++; if (currentQ < questions.length) renderQuestion(); else showResults(); }, 1300);
     });
   }
 
   function showResults() {
-    const score = correctCount, isVictory = score >= 6;
-    if (isVictory) { unlockWeek(week + 1); showConfetti(); }
-    let rating; if (score >= 9) rating='excellent'; else if (score >= 6) rating='good'; else rating='try';
+    const score = correctCount;
+    const total = questions.length;
+    const passScore = Math.ceil(total * 0.6);
+    const excellentScore = Math.ceil(total * 0.9);
+    const isVictory = score >= passScore;
+    const hasNextWeek = getAllLessonsForWeek(week + 1).length > 0;
+    if (isVictory && hasNextWeek) unlockWeek(week + 1);
+    if (isVictory) showConfetti();
+    let rating; if (score >= excellentScore) rating='excellent'; else if (isVictory) rating='good'; else rating='try';
     markComplete(week, day || 5, 'boss', rating);
+    const victoryText = hasNextWeek
+      ? `Đã đánh bại ${lesson.bossName}! Tuần ${week + 1} đã mở khóa!`
+      : `Đã đánh bại ${lesson.bossName}! Bạn đã hoàn thành xuất sắc Tuần ${week}!`;
     container.innerHTML = `
       <div class="reward-screen" style="position:relative"><div class="reward-content">
         <div class="reward-emoji">${isVictory ? '🏆' : '💪'}</div>
         <div class="reward-title">${isVictory ? 'Chiến thắng! 🎉' : 'Cố gắng thêm nào!'}</div>
-        <div class="score-display">${score}/10</div>
+        <div class="score-display">${score}/${total}</div>
         <div class="reward-stars">${isVictory ? '⭐⭐⭐' : '⭐'}</div>
-        <div class="reward-subtitle">${isVictory ? `Đã đánh bại ${lesson.bossName}! Tuần ${week+1} đã mở khóa!` : `Hãy ôn lại bài và thử lại nhé!`}</div>
+        <div class="reward-subtitle">${isVictory ? victoryText : `Hãy ôn lại bài và thử lại nhé!`}</div>
         <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px">
           <button class="btn btn-primary" onclick="navigateTo('#dashboard')">🏠 Về trang chủ</button>
           ${!isVictory ? `<button class="btn btn-secondary" onclick="navigateTo('#boss/${week}/${day||5}')">🔄 Thử lại</button>` : ''}

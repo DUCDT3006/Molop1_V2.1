@@ -6,6 +6,7 @@ import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
 import { TTS_CONSTANTS } from '../data/ttsTextRegistry.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
+import { createLifecycle } from '../utils/lifecycle.js';
 
 export function renderMemoryMatch(container, params) {
   const { week, day } = params;
@@ -16,6 +17,8 @@ export function renderMemoryMatch(container, params) {
     container.innerHTML = '<div style="padding:40px;text-align:center"><h2>Không tìm thấy bài học</h2></div>';
     return;
   }
+
+  const { safeTimeout } = createLifecycle();
 
   // Shuffle cards ONCE and store
   const cards = [...lesson.memory].sort(() => Math.random() - 0.5);
@@ -116,7 +119,7 @@ export function renderMemoryMatch(container, params) {
 
     if (isMatch) {
       // Match found!
-      setTimeout(() => {
+      safeTimeout(() => {
         matchedIds.add(card1.id);
         matchedIds.add(card2.id);
         flippedIndexes = [];
@@ -125,12 +128,12 @@ export function renderMemoryMatch(container, params) {
 
         // Check if all matched
         if (matchedIds.size === cards.length) {
-          setTimeout(() => showResults(), 600);
+          safeTimeout(() => showResults(), 600);
         }
       }, 500);
     } else {
       // No match - flip back after showing
-      setTimeout(() => {
+      safeTimeout(() => {
         flippedIndexes = [];
         isProcessing = false;
         render();
