@@ -1,4 +1,4 @@
-import{t as e}from"./index-C5MmFDvj.js";import{g as t,s as n,x as r}from"./state-Bmz0-fhI.js";import{t as i}from"./lifecycle-tNuMOIG-.js";import{i as a,n as o,r as s,t as c}from"./sfx-EDdN1PJ0.js";import{t as l}from"./keyboard-CDmwKm0v.js";function u(u){let d=null,{safeTimeout:f,isDisposed:p}=i(()=>{d&&=(d(),null)}),m=[...n().mistakes||[]],h=0,g=0;function _(){u.innerHTML=`
+import{t as e}from"./index-BEsP4iej.js";import{g as t,s as n,x as r}from"./state-Bmz0-fhI.js";import{t as i}from"./lifecycle-tNuMOIG-.js";import{i as a,n as o,r as s,t as c}from"./sfx-EDdN1PJ0.js";import{n as l}from"./keyboard-DXxqzEeo.js";function u(u){let d=null,{safeTimeout:f,isDisposed:p}=i(()=>{d&&=(d(),null)}),m=[...n().mistakes||[]],h=0,g=0;function _(){u.innerHTML=`
       <div class="header-bar">
         <button class="back-btn" onclick="navigateTo('#dashboard')">←</button>
         <div class="title">🔁 Sổ Lỗi Sai</div>
