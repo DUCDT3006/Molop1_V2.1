@@ -78,3 +78,9 @@ export function collectTtsTexts(lessons) {
   // Filter out any empty, undefined or whitespace-only texts
   return Array.from(texts).filter(t => t && typeof t === 'string' && t.trim().length > 0);
 }
+
+// Collect texts backed by static MP3s (Week 1 + UI constants)
+export function collectStaticTtsTexts(lessons) {
+  const week1 = Array.isArray(lessons) ? lessons.filter(l => l.week === 1) : [];
+  return collectTtsTexts(week1);
+}

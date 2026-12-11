@@ -5,6 +5,7 @@ import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
 import { createLifecycle } from '../utils/lifecycle.js';
+import { playClick, playCorrect, playWrong, playVictory } from '../utils/sfx.js';
 
 export function renderSupermarket(container, params) {
   const { week, day } = params;
@@ -19,6 +20,7 @@ export function renderSupermarket(container, params) {
   const { safeTimeout } = createLifecycle();
   const shop = lesson.supermarket;
   let cart = {}; // { itemId: quantity }
+  let ruleError = '';
 
   function getTotal() {
     let total = 0;
@@ -26,6 +28,31 @@ export function renderSupermarket(container, params) {
       if (cart[item.id]) total += item.price * cart[item.id];
     });
     return total;
+  }
+
+  function getTotalItems() {
+    return Object.values(cart).reduce((sum, q) => sum + q, 0);
+  }
+
+  function validateRule() {
+    const rule = shop.rule;
+    if (!rule) return '';
+    const total = getTotal();
+    const count = getTotalItems();
+    const change = shop.budget - total;
+    if (rule.exactItems && count !== rule.exactItems) {
+      return `💡 Đề yêu cầu mua đúng ${rule.exactItems} món (bé đang chọn ${count} món) nhé!`;
+    }
+    if (rule.minItems && count < rule.minItems) {
+      return `💡 Đề yêu cầu mua ít nhất ${rule.minItems} món (bé đang chọn ${count} món) nhé!`;
+    }
+    if (rule.exactBudget && total !== shop.budget) {
+      return `💡 Bé cần chọn sao cho tổng vừa tròn ${shop.budget} xu (hiện tại là ${total} xu) nhé!`;
+    }
+    if (rule.minChange && change < rule.minChange) {
+      return `💡 Bé cần giữ lại ít nhất ${rule.minChange} xu tiền thừa (hiện tại chỉ còn dư ${change} xu) nhé!`;
+    }
+    return '';
   }
 
   function getCartItems() {
@@ -91,6 +118,7 @@ export function renderSupermarket(container, params) {
               💳 Thanh toán
             </button>
           </div>
+          ${ruleError ? `<div id="shop-rule-msg" class="hint-box" style="display:block;text-align:center;margin-top:12px">${ruleError}</div>` : ''}
         ` : ''}
       </div>
     `;
@@ -98,11 +126,13 @@ export function renderSupermarket(container, params) {
     // Event: qty buttons
     container.querySelectorAll('.qty-btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        playClick();
         const id = btn.dataset.id;
         const action = btn.dataset.action;
         if (!cart[id]) cart[id] = 0;
         if (action === 'plus') cart[id]++;
         else if (action === 'minus' && cart[id] > 0) cart[id]--;
+        ruleError = '';
         render();
       });
     });
@@ -111,6 +141,14 @@ export function renderSupermarket(container, params) {
     const checkoutBtn = container.querySelector('#checkout-btn');
     if (checkoutBtn) {
       checkoutBtn.addEventListener('click', () => {
+        const err = validateRule();
+        if (err) {
+          playWrong();
+          ruleError = err;
+          render();
+          return;
+        }
+        playClick();
         showChangeQuiz();
       });
     }
@@ -164,6 +202,7 @@ export function renderSupermarket(container, params) {
 
         if (isCorrect) {
           btn.classList.add('correct');
+          playVictory();
           safeTimeout(() => {
             markComplete(week, day, 'supermarket', 'excellent');
             showConfetti();
@@ -171,6 +210,7 @@ export function renderSupermarket(container, params) {
           }, 1000);
         } else {
           btn.classList.add('incorrect');
+          playWrong();
           container.querySelectorAll('.quiz-option').forEach(b => {
             if (parseInt(b.dataset.val) === change) b.classList.add('correct');
           });

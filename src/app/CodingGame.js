@@ -6,6 +6,7 @@ import { getLesson } from '../data/lessons.js';
 import { getState, markComplete, showConfetti } from '../data/state.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
 import { createLifecycle } from '../utils/lifecycle.js';
+import { playClick, playWrong, playVictory } from '../utils/sfx.js';
 
 export function renderCodingGame(container, params) {
   const { week, day } = params;
@@ -120,18 +121,21 @@ export function renderCodingGame(container, params) {
 
   function addCmd(dir) {
     if (isRunning) return;
+    playClick();
     commands.push(dir);
     renderGame();
   }
 
   function undoCmd() {
     if (isRunning || commands.length === 0) return;
+    playClick();
     commands.pop();
     renderGame();
   }
 
   function clearCmds() {
     if (isRunning) return;
+    playClick();
     commands = [];
     robotPos = [...coding.startPos];
     collectedLetters = '';
@@ -168,6 +172,7 @@ export function renderCodingGame(container, params) {
 
       // Check bounds
       if (nextPos[0] < 0 || nextPos[0] >= maze.length || nextPos[1] < 0 || nextPos[1] >= maze[0].length) {
+        playWrong();
         showMessage('🚧 Đâm vào tường vũ trụ rồi! Hãy thử lại.', 'var(--danger)');
         isRunning = false;
         return;
@@ -196,11 +201,14 @@ export function renderCodingGame(container, params) {
 
     if (reachedGoal && spelledCorrectly) {
       isRunning = false;
+      playVictory();
       showSuccess();
     } else if (!reachedGoal) {
+      playWrong();
       showMessage('Chưa đến đích 🌀! Cần thêm lệnh di chuyển.', 'var(--warning)');
       isRunning = false;
     } else {
+      playWrong();
       showMessage(`Đến đích nhưng ghép sai: "${collectedLetters}". Từ đúng: "${coding.targetWord}". Thử đường đi khác!`, 'var(--warning)');
       isRunning = false;
     }

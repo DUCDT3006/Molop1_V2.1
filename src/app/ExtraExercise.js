@@ -2,10 +2,12 @@
    Molop1 V2.1 - Extra Exercise (Bài tập bổ sung - Phụ huynh)
    ==================================== */
 import { getLesson } from '../data/lessons.js';
-import { getState, markComplete, showConfetti } from '../data/state.js';
+import { getState, markComplete, recordMistake, showConfetti } from '../data/state.js';
 import { TTS_CONSTANTS } from '../data/ttsTextRegistry.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
 import { createLifecycle } from '../utils/lifecycle.js';
+import { playClick, playCorrect, playWrong, playVictory } from '../utils/sfx.js';
+import { bindQuizKeyboard } from '../utils/keyboard.js';
 
 export function renderExtraExercise(container, params) {
   const { week, day } = params;
@@ -13,7 +15,10 @@ export function renderExtraExercise(container, params) {
   const state = getState();
   if (!lesson) { container.innerHTML = '<div style="padding:40px;text-align:center"><h2>Không tìm thấy bài học</h2></div>'; return; }
 
-  const { safeTimeout } = createLifecycle();
+  let unbindKey = null;
+  const { safeTimeout } = createLifecycle(() => {
+    if (unbindKey) { unbindKey(); unbindKey = null; }
+  });
   let currentMode = null; // 'review', 'practice', 'challenge'
 
   function showModeSelect() {
@@ -114,6 +119,7 @@ export function renderExtraExercise(container, params) {
     let currentQ = 0, correct = 0, selectedAnswer = null;
 
     function renderQuestion() {
+      if (unbindKey) { unbindKey(); unbindKey = null; }
       const q = questions[currentQ];
       selectedAnswer = null;
       container.innerHTML = `
@@ -138,20 +144,19 @@ export function renderExtraExercise(container, params) {
           </div>
         </div>`;
 
-      container.querySelector('#back-to-select').addEventListener('click', showModeSelect);
+      container.querySelector('#back-to-select').addEventListener('click', () => { playClick(); showModeSelect(); });
       const optBtns = container.querySelectorAll('.quiz-option');
       const confirmBtn = container.querySelector('#confirm-btn');
 
-      optBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-          optBtns.forEach(b => b.classList.remove('selected'));
-          btn.classList.add('selected');
-          selectedAnswer = btn.dataset.val;
-          confirmBtn.disabled = false;
-        });
-      });
+      const selectOpt = (btn) => {
+        playClick();
+        optBtns.forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedAnswer = btn.dataset.val;
+        confirmBtn.disabled = false;
+      };
 
-      confirmBtn.addEventListener('click', () => {
+      const submitOpt = () => {
         if (selectedAnswer === null) return;
         const isCorrect = String(selectedAnswer) === String(q.answer);
         optBtns.forEach(b => {
@@ -160,16 +165,28 @@ export function renderExtraExercise(container, params) {
           if (b.classList.contains('selected') && !isCorrect) b.classList.add('incorrect');
         });
         confirmBtn.disabled = true;
-        if (isCorrect) correct++;
+        if (isCorrect) {
+          correct++;
+          playCorrect();
+        } else {
+          playWrong();
+          recordMistake({ text: q.text, answer: q.answer, options: q.options, source: `Bổ sung T${week}-N${day}`, week, day });
+        }
         safeTimeout(() => { currentQ++; if (currentQ < questions.length) renderQuestion(); else showResults(); }, 1300);
-      });
+      };
+
+      optBtns.forEach(btn => btn.addEventListener('click', () => selectOpt(btn)));
+      confirmBtn.addEventListener('click', submitOpt);
+      unbindKey = bindQuizKeyboard(container, (_i, btn) => selectOpt(btn), submitOpt);
     }
 
     function showResults() {
+      if (unbindKey) { unbindKey(); unbindKey = null; }
       const score = correct, total = questions.length;
       let rating; if (score >= total * 0.9) rating = 'excellent'; else if (score >= total * 0.7) rating = 'good'; else rating = 'try';
       markComplete(week, day, `extra-${mode}`, rating);
       if (rating === 'excellent') showConfetti();
+      playVictory();
       container.innerHTML = `
         <div class="reward-screen" style="position:relative"><div class="reward-content">
           <div class="reward-emoji">${rating === 'excellent' ? '🏆' : rating === 'good' ? '👍' : '💪'}</div>

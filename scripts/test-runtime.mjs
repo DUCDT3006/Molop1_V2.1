@@ -80,18 +80,18 @@ function createConsoleErrorCollector(page) {
   return { errors, dispose: () => page.off('console', handler) };
 }
 
-async function testRoute(page, { route, name, expectTts = true, preClickSelector = null }) {
+async function testRoute(page, { route, name, expectTts = true, checkStaticMp3 = true, preClickSelector = null }) {
   console.log(`\nTesting route: ${name} (${route})`);
   const collector = createConsoleErrorCollector(page);
 
   try {
     await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle0' });
-    await new Promise(r => setTimeout(r, 500));
+    await new Promise(r => setTimeout(r, 400));
 
     if (preClickSelector) {
       await page.waitForSelector(preClickSelector, { timeout: 5000 });
       await page.click(preClickSelector);
-      await new Promise(r => setTimeout(r, 500));
+      await new Promise(r => setTimeout(r, 400));
     }
 
     const ttsButtons = await page.$$('.tts-btn');
@@ -107,19 +107,20 @@ async function testRoute(page, { route, name, expectTts = true, preClickSelector
         throw new Error(`TTS button ${i} on ${name} has empty or missing data-text attribute`);
       }
 
-      const clean = normalizeForSpeech(dataText);
-      const hash = hashSpeechText(clean);
-      const ok = fs.existsSync(join(rootDir, 'public', 'tts', `${hash}.mp3`));
-
-      if (!ok) {
-        throw new Error(`TTS MP3 missing for hash ${hash} on ${name} (text: "${dataText}")`);
+      if (checkStaticMp3) {
+        const clean = normalizeForSpeech(dataText);
+        const hash = hashSpeechText(clean);
+        const ok = fs.existsSync(join(rootDir, 'public', 'tts', `${hash}.mp3`));
+        if (!ok) {
+          throw new Error(`TTS MP3 missing for hash ${hash} on ${name} (text: "${dataText}")`);
+        }
       }
     }
 
     if (ttsButtons.length > 0) {
       console.log('  Clicking first TTS button...');
       await ttsButtons[0].click();
-      await new Promise(r => setTimeout(r, 400));
+      await new Promise(r => setTimeout(r, 350));
     }
 
     if (collector.errors.length > 0) {
@@ -133,7 +134,7 @@ async function testRoute(page, { route, name, expectTts = true, preClickSelector
 }
 
 async function testSudoku(page) {
-  console.log('\n=== Testing Sudoku Configurations ===');
+  console.log('\n=== Testing Sudoku Configurations + Hint ===');
 
   const configs = [
     { size: '3x3', mode: 'Số', expectedCells: 9, expectedSymbols: 4 },
@@ -188,13 +189,25 @@ async function testSudoku(page) {
         throw new Error(`Missing Sudoku TTS MP3 ${hash}.mp3 for "${dataText}"`);
       }
 
-      const emptyCells = await page.$$('.sudoku-cell.empty');
-      if (emptyCells.length === 0) {
+      const emptyCellsBefore = (await page.$$('.sudoku-cell.empty')).length;
+      if (emptyCellsBefore === 0) {
         throw new Error(`No empty cells found for Sudoku ${config.size} ${config.mode}`);
       }
-      console.log(`  Found ${emptyCells.length} empty cell(s), clicking one...`);
-      await emptyCells[0].click();
-      await new Promise(r => setTimeout(r, 250));
+
+      // Test Hint button on first config (3x3 Số)
+      if (config.size === '3x3' && config.mode === 'Số') {
+        await page.click('#hint-cell-btn');
+        await new Promise(r => setTimeout(r, 200));
+        const emptyCellsAfterHint = (await page.$$('.sudoku-cell.empty')).length;
+        if (emptyCellsAfterHint !== emptyCellsBefore - 1) {
+          throw new Error(`Sudoku Hint failed: empty went ${emptyCellsBefore} -> ${emptyCellsAfterHint}`);
+        }
+        console.log(`  ✓ Sudoku Hint filled 1 cell (${emptyCellsBefore} -> ${emptyCellsAfterHint})`);
+      } else {
+        const emptyCells = await page.$$('.sudoku-cell.empty');
+        await emptyCells[0].click();
+        await new Promise(r => setTimeout(r, 200));
+      }
 
       if (collector.errors.length > 0) {
         throw new Error(`Console errors in Sudoku ${config.size} ${config.mode}: ${collector.errors.join(', ')}`);
@@ -209,10 +222,120 @@ async function testSudoku(page) {
   }
 }
 
+async function testV3Features(page) {
+  console.log('\n=== Testing V3.0 Features (Weeks 2-4, Parent Gate, Endless, Mistake Review, Shop) ===');
+  const collector = createConsoleErrorCollector(page);
+
+  try {
+    // 1. Default week lock check on Dashboard
+    await page.goto(`${BASE_URL}#dashboard`, { waitUntil: 'networkidle0' });
+    await page.waitForSelector('.week-tab', { timeout: 5000 });
+    const week2DisabledInitially = await page.$eval('.week-tab[data-week="2"]', btn => btn.disabled);
+    if (!week2DisabledInitially) {
+      throw new Error('Week 2 should be locked initially before winning Week 1 Boss');
+    }
+    console.log('  ✓ Week 2 locked initially by progression');
+
+    // 2. Parent Gate (#parent) - reject wrong answer, accept parsed multiplication
+    await page.goto(`${BASE_URL}#parent`, { waitUntil: 'networkidle0' });
+    await page.waitForSelector('#parent-gate-question', { timeout: 5000 });
+    await page.type('#parent-gate-input', '1');
+    await page.click('#parent-gate-submit');
+    await page.waitForSelector('#parent-gate-error', { timeout: 3000 });
+    console.log('  ✓ Parent Gate rejects wrong answer');
+
+    const questionText = await page.$eval('#parent-gate-question', el => el.textContent.toLowerCase());
+    const wordMap = { hai: 2, ba: 3, 'bốn': 4, 'năm': 5, 'sáu': 6, 'bảy': 7, 'tám': 8, 'chín': 9 };
+    const m = questionText.match(/(\S+)\s+nhân\s+(\S+)/);
+    if (!m || !wordMap[m[1]] || !wordMap[m[2]]) {
+      throw new Error(`Could not parse Parent Gate question: "${questionText}"`);
+    }
+    const gateAnswer = String(wordMap[m[1]] * wordMap[m[2]]);
+    await page.evaluate(() => { document.querySelector('#parent-gate-input').value = ''; });
+    await page.type('#parent-gate-input', gateAnswer);
+    await page.click('#parent-gate-submit');
+    await page.waitForSelector('#toggle-unlock-all', { timeout: 5000 });
+
+    const skillBars = (await page.$$('.skill-bar-row')).length;
+    if (skillBars !== 4) throw new Error(`Expected 4 skill bars in Parent Dashboard, got ${skillBars}`);
+    await page.click('#toggle-unlock-all');
+    await new Promise(r => setTimeout(r, 200));
+    console.log('  ✓ Parent Gate solved & unlock-all enabled');
+
+    // 3. Switch Weeks 2, 3, 4 on Dashboard + open daily lessons
+    await page.goto(`${BASE_URL}#dashboard`, { waitUntil: 'networkidle0' });
+    for (const w of [2, 3, 4]) {
+      await page.waitForSelector(`.week-tab[data-week="${w}"]`, { timeout: 5000 });
+      await page.click(`.week-tab[data-week="${w}"]`);
+      await new Promise(r => setTimeout(r, 200));
+      const dayCards = (await page.$$('.day-card')).length;
+      if (dayCards !== 5) throw new Error(`Expected 5 day cards for Week ${w}, got ${dayCards}`);
+    }
+    console.log('  ✓ Week Switcher switched Weeks 2, 3, 4 (5 days each)');
+
+    for (const w of [2, 3, 4]) {
+      await testRoute(page, { route: `#daily/${w}/1`, name: `Daily W${w}D1`, checkStaticMp3: false });
+    }
+
+    // 4. Mistake recording & Mistake Review (#review)
+    await page.goto(`${BASE_URL}#basic-math/1/1`, { waitUntil: 'networkidle0' });
+    await page.waitForSelector('.quiz-option[data-val="4"]', { timeout: 5000 });
+    await page.click('.quiz-option[data-val="4"]');
+    await page.click('#confirm-btn');
+    await new Promise(r => setTimeout(r, 300));
+
+    await page.goto(`${BASE_URL}#review`, { waitUntil: 'networkidle0' });
+    await page.waitForSelector('.quiz-option', { timeout: 5000 });
+    console.log('  ✓ Wrong answer recorded & loaded inside #review');
+
+    // 5. Endless Practice (#endless)
+    await page.goto(`${BASE_URL}#endless`, { waitUntil: 'networkidle0' });
+    await page.waitForSelector('[data-endless-mode="math"]', { timeout: 5000 });
+    await page.click('[data-endless-mode="math"]');
+    await page.waitForSelector('.quiz-option', { timeout: 5000 });
+    console.log('  ✓ Endless Toán Siêu Tốc rendered');
+
+    await page.click('#back-endless-menu');
+    await page.waitForSelector('[data-endless-mode="sudoku"]', { timeout: 5000 });
+    await page.click('[data-endless-mode="sudoku"]');
+    await page.waitForSelector('.sudoku-cell', { timeout: 5000 });
+    const endlessCells = (await page.$$('.sudoku-cell')).length;
+    if (endlessCells !== 16) throw new Error(`Expected 16 cells in Endless Sudoku, got ${endlessCells}`);
+    const beforeHint = (await page.$$('.sudoku-cell.empty')).length;
+    await page.click('#hint-cell-btn');
+    await new Promise(r => setTimeout(r, 200));
+    const afterHint = (await page.$$('.sudoku-cell.empty')).length;
+    if (afterHint !== beforeHint - 1) throw new Error(`Endless Sudoku Hint failed: ${beforeHint} -> ${afterHint}`);
+    console.log('  ✓ Endless Sudoku Vô Hạn 4x4 & Hint passed');
+
+    // 6. Astro Shop (#shop)
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('molop1_v21') || '{}');
+      s.stars = 20;
+      localStorage.setItem('molop1_v21', JSON.stringify(s));
+    });
+    await page.goto(`${BASE_URL}#shop`, { waitUntil: 'networkidle0' });
+    await page.waitForSelector('[data-buy="pet-cat"]', { timeout: 5000 });
+    await page.click('[data-buy="pet-cat"]');
+    await new Promise(r => setTimeout(r, 250));
+    const hasEquippedPet = await page.$('.mascot-pet');
+    if (!hasEquippedPet) throw new Error('Buying pet-cat did not render .mascot-pet on Mascot');
+    console.log('  ✓ Astro Shop purchase & live Mascot update passed');
+
+    // Restore clean localStorage defaults for remaining style/mobile checks
+    await page.evaluate(() => localStorage.removeItem('molop1_v21'));
+
+    if (collector.errors.length > 0) {
+      throw new Error(`Console errors during V3 tests: ${collector.errors.join(', ')}`);
+    }
+  } finally {
+    collector.dispose();
+  }
+}
+
 async function testComputedStylesAndContrast(page) {
   console.log('\n=== Testing Computed Styles & Contrast ===');
 
-  // 1. Daily page layout
   await page.goto(`${BASE_URL}#daily/1/1`, { waitUntil: 'networkidle0' });
   await page.waitForSelector('.daily-container', { timeout: 5000 });
 
@@ -222,22 +345,18 @@ async function testComputedStylesAndContrast(page) {
     const ib = document.querySelector('.instruction-box');
     const tts = document.querySelector('.tts-btn');
     const pbf = document.querySelector('.progress-bar-fill');
-    const sb = document.querySelector('.section-badge');
     const dcStyle = getComputedStyle(dc);
     const aiStyle = getComputedStyle(ai);
     const ibStyle = getComputedStyle(ib);
-    const sbStyle = getComputedStyle(sb);
     const ttsRect = tts.getBoundingClientRect();
     const pbfRect = pbf.getBoundingClientRect();
     return {
       maxWidth: dcStyle.maxWidth,
       aiDisplay: aiStyle.display,
       ibBg: ibStyle.backgroundColor,
-      ibPad: ibStyle.paddingTop,
       ttsW: ttsRect.width,
       ttsH: ttsRect.height,
       pbfH: pbfRect.height,
-      sbBg: sbStyle.backgroundImage || sbStyle.backgroundColor,
     };
   });
 
@@ -248,7 +367,6 @@ async function testComputedStylesAndContrast(page) {
   if (dailyMetrics.pbfH < 6) throw new Error(`.progress-bar-fill height too small: ${dailyMetrics.pbfH}`);
   console.log('  ✓ Daily layout computed styles passed');
 
-  // 2. Basic Math selected option contrast in Light Mode
   await page.goto(`${BASE_URL}#basic-math/1/1`, { waitUntil: 'networkidle0' });
   await page.waitForSelector('.quiz-option', { timeout: 5000 });
   await page.click('.quiz-option');
@@ -256,15 +374,11 @@ async function testComputedStylesAndContrast(page) {
     const s = getComputedStyle(el);
     return { color: s.color, bg: s.backgroundColor };
   });
-  if (selectedStyles.color === selectedStyles.bg) {
-    throw new Error(`Selected quiz option has matching color and background: ${selectedStyles.color}`);
-  }
-  if (selectedStyles.color === 'rgb(255, 255, 255)') {
-    throw new Error('Selected quiz option has white text in Light Mode!');
+  if (selectedStyles.color === selectedStyles.bg || selectedStyles.color === 'rgb(255, 255, 255)') {
+    throw new Error(`Invalid Light Mode .quiz-option.selected contrast: ${JSON.stringify(selectedStyles)}`);
   }
   console.log('  ✓ Light mode quiz-option.selected contrast passed:', selectedStyles);
 
-  // 3. Supermarket qty-btn contrast in Light Mode
   await page.goto(`${BASE_URL}#supermarket/1/1`, { waitUntil: 'networkidle0' });
   await page.waitForSelector('.qty-btn', { timeout: 5000 });
   const qtyStyles = await page.$eval('.qty-btn', el => {
@@ -285,7 +399,6 @@ async function testDarkMode(page) {
   const toggleCount = (await page.$$('.dark-mode-toggle')).length;
   if (toggleCount !== 1) throw new Error(`Expected 1 .dark-mode-toggle button, found ${toggleCount}`);
 
-  // Enable dark mode
   await page.click('.dark-mode-toggle');
   await new Promise(r => setTimeout(r, 250));
 
@@ -310,13 +423,11 @@ async function testDarkMode(page) {
   }
   console.log('  ✓ Dark mode enabled & contrast verified:', darkState);
 
-  // Reload and verify persistence
   await page.reload({ waitUntil: 'networkidle0' });
   const persisted = await page.evaluate(() => document.documentElement.classList.contains('dark-mode'));
   if (!persisted) throw new Error('Dark mode did not persist after reload');
   console.log('  ✓ Dark mode persisted across reload');
 
-  // Toggle back to light mode
   await page.waitForSelector('.dark-mode-toggle', { timeout: 5000 });
   await page.click('.dark-mode-toggle');
   await new Promise(r => setTimeout(r, 250));
@@ -330,9 +441,9 @@ async function testMobileLayout(page) {
   await page.setViewport({ width: 390, height: 844 });
 
   try {
-    for (const route of ['#dashboard', '#daily/1/1']) {
+    for (const route of ['#dashboard', '#daily/1/1', '#endless', '#shop', '#parent']) {
       await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle0' });
-      await new Promise(r => setTimeout(r, 300));
+      await new Promise(r => setTimeout(r, 250));
       const overflow = await page.evaluate(() => ({
         scrollW: document.documentElement.scrollWidth,
         innerW: window.innerWidth
@@ -343,7 +454,6 @@ async function testMobileLayout(page) {
       console.log(`  ✓ Mobile ${route} fits (${overflow.scrollW} <= ${overflow.innerW})`);
     }
 
-    // Check 6x6 Sudoku on mobile 390px
     await page.goto(`${BASE_URL}#sudoku/1/1`, { waitUntil: 'networkidle0' });
     await page.waitForSelector('.level-card[data-size="6x6"]', { timeout: 5000 });
     await page.click('.level-card[data-size="6x6"]');
@@ -386,6 +496,14 @@ async function runTests() {
         pause() {}
         set currentTime(v) {}
       };
+      window.SpeechSynthesisUtterance = class {
+        constructor(text) { this.text = text; }
+      };
+      window.speechSynthesis = {
+        speak(u) { setTimeout(() => { if (u && u.onend) u.onend(); }, 10); },
+        cancel() {},
+        getVoices() { return [{ lang: 'vi-VN', name: 'Mock VI' }]; }
+      };
     });
 
     const routes = [
@@ -408,6 +526,7 @@ async function runTests() {
     }
 
     await testSudoku(page);
+    await testV3Features(page);
     await testComputedStylesAndContrast(page);
     await testDarkMode(page);
     await testMobileLayout(page);

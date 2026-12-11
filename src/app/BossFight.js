@@ -2,9 +2,11 @@
    Molop1 V2.1 - Boss Fight (with confirm button)
    ==================================== */
 import { getLesson, getAllLessonsForWeek } from '../data/lessons.js';
-import { getState, markComplete, unlockWeek, showConfetti } from '../data/state.js';
+import { getState, markComplete, unlockWeek, recordMistake, showConfetti } from '../data/state.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
 import { createLifecycle } from '../utils/lifecycle.js';
+import { playClick, playCorrect, playWrong, playVictory } from '../utils/sfx.js';
+import { bindQuizKeyboard } from '../utils/keyboard.js';
 
 export function renderBossFight(container, params) {
   const { week, day } = params;
@@ -19,7 +21,10 @@ export function renderBossFight(container, params) {
     return;
   }
 
-  const { safeTimeout } = createLifecycle();
+  let unbindKey = null;
+  const { safeTimeout } = createLifecycle(() => {
+    if (unbindKey) { unbindKey(); unbindKey = null; }
+  });
   const questions = lesson.bossFight;
   let currentQ = 0, correctCount = 0, selectedAnswer = null;
   let bossHP = 100;
@@ -43,10 +48,11 @@ export function renderBossFight(container, params) {
         </div>
         <button class="btn btn-secondary btn-lg" id="start-boss" style="margin-top:24px">⚔️ Bắt đầu chiến đấu!</button>
       </div>`;
-    container.querySelector('#start-boss').addEventListener('click', renderQuestion);
+    container.querySelector('#start-boss').addEventListener('click', () => { playClick(); renderQuestion(); });
   }
 
   function renderQuestion() {
+    if (unbindKey) { unbindKey(); unbindKey = null; }
     const q = questions[currentQ];
     selectedAnswer = null;
     container.innerHTML = `
@@ -83,16 +89,15 @@ export function renderBossFight(container, params) {
     const optBtns = container.querySelectorAll('.quiz-option');
     const confirmBtn = container.querySelector('#confirm-btn');
 
-    optBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        optBtns.forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        selectedAnswer = btn.dataset.val;
-        confirmBtn.disabled = false;
-      });
-    });
+    const selectOpt = (btn) => {
+      playClick();
+      optBtns.forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedAnswer = btn.dataset.val;
+      confirmBtn.disabled = false;
+    };
 
-    confirmBtn.addEventListener('click', () => {
+    const submitOpt = () => {
       if (selectedAnswer === null) return;
       const isCorrect = String(selectedAnswer) === String(q.answer);
       optBtns.forEach(b => {
@@ -101,12 +106,26 @@ export function renderBossFight(container, params) {
         if (b.classList.contains('selected') && !isCorrect) b.classList.add('incorrect');
       });
       confirmBtn.disabled = true;
-      if (isCorrect) { correctCount++; bossHP = Math.max(0, bossHP - hpPerQ); const hp = container.querySelector('#boss-hp'); if (hp) hp.style.width = `${bossHP}%`; }
+      if (isCorrect) {
+        correctCount++;
+        playCorrect();
+        bossHP = Math.max(0, bossHP - hpPerQ);
+        const hp = container.querySelector('#boss-hp');
+        if (hp) hp.style.width = `${bossHP}%`;
+      } else {
+        playWrong();
+        recordMistake({ text: q.text, answer: q.answer, options: q.options, source: `Boss Tuần ${week}`, week, day: day || 5 });
+      }
       safeTimeout(() => { currentQ++; if (currentQ < questions.length) renderQuestion(); else showResults(); }, 1300);
-    });
+    };
+
+    optBtns.forEach(btn => btn.addEventListener('click', () => selectOpt(btn)));
+    confirmBtn.addEventListener('click', submitOpt);
+    unbindKey = bindQuizKeyboard(container, (_i, btn) => selectOpt(btn), submitOpt);
   }
 
   function showResults() {
+    if (unbindKey) { unbindKey(); unbindKey = null; }
     const score = correctCount;
     const total = questions.length;
     const passScore = Math.ceil(total * 0.6);
@@ -115,6 +134,7 @@ export function renderBossFight(container, params) {
     const hasNextWeek = getAllLessonsForWeek(week + 1).length > 0;
     if (isVictory && hasNextWeek) unlockWeek(week + 1);
     if (isVictory) showConfetti();
+    playVictory();
     let rating; if (score >= excellentScore) rating='excellent'; else if (isVictory) rating='good'; else rating='try';
     markComplete(week, day || 5, 'boss', rating);
     const victoryText = hasNextWeek

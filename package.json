@@ -9,8 +9,9 @@
     "preview": "vite preview",
     "generate:tts": "node scripts/generate-tts-assets.mjs",
     "audit:tts": "node scripts/audit-tts-coverage.mjs",
+    "audit:lessons": "node scripts/audit-lessons.mjs",
     "test:smoke": "node scripts/test-runtime.mjs",
-    "predeploy": "npm run generate:tts && npm run audit:tts && npm run build && npm run test:smoke",
+    "predeploy": "npm run generate:tts && npm run audit:lessons && npm run audit:tts && npm run build && npm run test:smoke",
     "deploy": "gh-pages -d dist"
   },
   "devDependencies": {

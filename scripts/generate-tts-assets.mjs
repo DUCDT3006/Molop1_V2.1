@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { execFile } from 'child_process';
 import util from 'util';
 import { normalizeForSpeech, hashSpeechText } from '../src/utils/speechText.js';
-import { collectTtsTexts } from '../src/data/ttsTextRegistry.js';
+import { collectTtsTexts, collectStaticTtsTexts } from '../src/data/ttsTextRegistry.js';
 
 const execFileAsync = util.promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
@@ -21,7 +21,8 @@ async function extractTexts() {
   try {
     const lessonUrl = pathToFileURL(path.join(rootDir, 'src', 'data', 'lessons.js')).href;
     const { lessons } = await import(lessonUrl);
-    return collectTtsTexts(lessons);
+    const includeAll = process.argv.includes('--all');
+    return includeAll ? collectTtsTexts(lessons) : collectStaticTtsTexts(lessons);
   } catch (err) {
     console.error("Lỗi khi load lessons.js:", err);
     return [];

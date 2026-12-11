@@ -1,0 +1,17 @@
+{
+  "name": "Molop1 - Học Toán & Tiếng Việt Lớp 1",
+  "short_name": "Molop1",
+  "description": "Phần mềm học tập tại nhà chuẩn GDPT 2018 dành cho học sinh Lớp 1 Việt Nam",
+  "start_url": "/Molop1_V2.1/",
+  "scope": "/Molop1_V2.1/",
+  "display": "standalone",
+  "background_color": "#f0f0f5",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/Molop1_V2.1/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

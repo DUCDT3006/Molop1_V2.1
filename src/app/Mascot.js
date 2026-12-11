@@ -1,6 +1,8 @@
 /* ====================================
-   Molop1 V2.1 - Mascot Astro
+   Molop1 V3.0 - Mascot Astro (with Shop Equipment)
    ==================================== */
+import { getState } from '../data/state.js';
+import { SHOP_ITEMS } from '../data/shopItems.js';
 
 const messages = [
   'Cố lên nào! 💪',
@@ -16,8 +18,36 @@ const messages = [
 let mascotEl = null;
 let bubbleVisible = false;
 
+function getEquippedEmojis() {
+  const state = getState();
+  const hat = SHOP_ITEMS.find(i => i.id === state.equipped?.hat);
+  const pet = SHOP_ITEMS.find(i => i.id === state.equipped?.pet);
+  const badge = SHOP_ITEMS.find(i => i.id === state.equipped?.badge);
+  return {
+    avatar: hat ? hat.emoji : '🧑‍🚀',
+    pet: pet ? pet.emoji : '',
+    badge: badge ? badge.emoji : ''
+  };
+}
+
+export function refreshMascot() {
+  if (!mascotEl) return;
+  const gear = getEquippedEmojis();
+  const avatar = mascotEl.querySelector('#mascot-avatar');
+  if (avatar) {
+    avatar.innerHTML = `
+      <span>${gear.avatar}</span>
+      ${gear.pet ? `<span class="mascot-pet" title="Thú cưng">${gear.pet}</span>` : ''}
+      ${gear.badge ? `<span class="mascot-badge" title="Huy hiệu">${gear.badge}</span>` : ''}
+    `;
+  }
+}
+
 export function renderMascot() {
-  if (mascotEl && document.body.contains(mascotEl)) return;
+  if (mascotEl && document.body.contains(mascotEl)) {
+    refreshMascot();
+    return;
+  }
 
   mascotEl = document.createElement('div');
   mascotEl.className = 'mascot';
@@ -25,9 +55,10 @@ export function renderMascot() {
     <div class="mascot-bubble hidden" id="mascot-bubble">
       ${messages[0]}
     </div>
-    <div class="mascot-avatar" id="mascot-avatar">🧑‍🚀</div>
+    <div class="mascot-avatar" id="mascot-avatar"></div>
   `;
   document.body.appendChild(mascotEl);
+  refreshMascot();
 
   const avatar = mascotEl.querySelector('#mascot-avatar');
   const bubble = mascotEl.querySelector('#mascot-bubble');
@@ -44,7 +75,7 @@ export function renderMascot() {
   });
 
   setTimeout(() => {
-    if (!bubbleVisible) {
+    if (!bubbleVisible && mascotEl && document.body.contains(mascotEl)) {
       const msg = messages[Math.floor(Math.random() * messages.length)];
       bubble.textContent = msg;
       bubble.classList.remove('hidden');

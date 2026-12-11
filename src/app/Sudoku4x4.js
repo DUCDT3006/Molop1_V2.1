@@ -6,6 +6,7 @@ import { getState, markComplete, showConfetti } from '../data/state.js';
 import { TTS_CONSTANTS } from '../data/ttsTextRegistry.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
 import { createLifecycle } from '../utils/lifecycle.js';
+import { playClick, playWrong, playVictory } from '../utils/sfx.js';
 
 export function renderSudoku(container, params) {
   const { week, day } = params;
@@ -279,17 +280,19 @@ export function renderSudoku(container, params) {
               <button class="symbol-btn" data-idx="-1" style="font-size:1.2rem">❌</button>
             </div>
           </div>
-          <div style="display:flex;gap:10px;justify-content:center;margin-top:16px">
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">
             <button class="btn btn-success" id="check-btn">✅ Kiểm tra</button>
+            <button class="btn btn-ghost" id="hint-cell-btn">💡 Gợi ý 1 ô</button>
             <button class="btn btn-ghost" id="reset-btn">🔄 Làm lại</button>
           </div>
           <div id="result-msg" style="text-align:center;margin-top:16px;font-size:1.05rem;font-weight:700;min-height:24px"></div>
         </div>`;
 
-      container.querySelector('#back-to-mode').addEventListener('click', showModeSelect);
+      container.querySelector('#back-to-mode').addEventListener('click', () => { playClick(); showModeSelect(); });
 
       container.querySelectorAll('.sudoku-cell:not(.filled)').forEach(cell => {
         cell.addEventListener('click', () => {
+          playClick();
           selectedCell = [parseInt(cell.dataset.r), parseInt(cell.dataset.c)];
           renderGrid();
         });
@@ -297,16 +300,39 @@ export function renderSudoku(container, params) {
 
       container.querySelectorAll('.symbol-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          if (!selectedCell) { showMsg('Hãy chọn một ô trống trước!', 'var(--warning)'); return; }
+          if (!selectedCell) { playWrong(); showMsg('Hãy chọn một ô trống trước!', 'var(--warning)'); return; }
           const [r, c] = selectedCell;
           if (data.initial[r][c] !== -1) return;
+          playClick();
           grid[r][c] = parseInt(btn.dataset.idx);
           renderGrid();
         });
       });
 
+      container.querySelector('#hint-cell-btn').addEventListener('click', () => {
+        const candidates = [];
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (data.initial[r][c] === -1 && grid[r][c] !== data.solution[r][c]) {
+              candidates.push([r, c]);
+            }
+          }
+        }
+        if (candidates.length === 0) {
+          showMsg('Tất cả các ô đã điền khớp đáp án rồi! 🌟', 'var(--success)');
+          return;
+        }
+        const [hr, hc] = candidates[0];
+        grid[hr][hc] = data.solution[hr][hc];
+        selectedCell = [hr, hc];
+        playClick();
+        renderGrid();
+        showMsg('💡 Đã gợi ý 1 ô giúp bé!', 'var(--warning)');
+      });
+
       container.querySelector('#check-btn').addEventListener('click', () => checkSolution(data, grid, size));
       container.querySelector('#reset-btn').addEventListener('click', () => {
+        playClick();
         grid = data.initial.map(row => [...row]); selectedCell = null; renderGrid();
       });
     }
@@ -333,7 +359,7 @@ export function renderSudoku(container, params) {
           }
         }
       }
-      if (!allFilled) { showMsg('Vẫn còn ô trống! 📝', 'var(--warning)'); return; }
+      if (!allFilled) { playWrong(); showMsg('Vẫn còn ô trống! 📝', 'var(--warning)'); return; }
 
       // Validate rows, columns, and blocks
       for (let r = 0; r < size; r++) {
@@ -389,6 +415,7 @@ export function renderSudoku(container, params) {
       if (allCorrect) {
         markComplete(week, day, 'sudoku', size >= 6 ? 'excellent' : size >= 4 ? 'good' : 'ok');
         showConfetti();
+        playVictory();
         safeTimeout(() => {
           container.innerHTML = `
             <div class="reward-screen" style="position:relative"><div class="reward-content">
@@ -405,6 +432,7 @@ export function renderSudoku(container, params) {
           if (playAgainBtn) playAgainBtn.addEventListener('click', () => showSizeSelect());
         }, 800);
       } else {
+        playWrong();
         showMsg('Có ô sai rồi! Thử sửa lại nhé! 🔧', 'var(--danger)');
       }
     }

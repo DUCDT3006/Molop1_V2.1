@@ -2,9 +2,11 @@
    Molop1 V2.1 - Advanced Quiz (5 câu, 45s, confirm, hình ảnh)
    ==================================== */
 import { getLesson } from '../data/lessons.js';
-import { getState, markComplete, showConfetti } from '../data/state.js';
+import { getState, markComplete, recordMistake, showConfetti } from '../data/state.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
 import { createLifecycle } from '../utils/lifecycle.js';
+import { playClick, playCorrect, playWrong, playVictory } from '../utils/sfx.js';
+import { bindQuizKeyboard } from '../utils/keyboard.js';
 
 export function renderAdvancedQuiz(container, params) {
   const { week, day } = params;
@@ -15,12 +17,15 @@ export function renderAdvancedQuiz(container, params) {
   const questions = lesson.advanced;
   let currentQ = 0, correctCount = 0, selectedAnswer = null;
   let timerInterval = null, timeLeft = 45;
+  let unbindKey = null;
 
   const { safeTimeout, isDisposed } = createLifecycle(() => {
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    if (unbindKey) { unbindKey(); unbindKey = null; }
   });
 
   function renderQuestion() {
+    if (unbindKey) { unbindKey(); unbindKey = null; }
     const q = questions[currentQ];
     timeLeft = 45;
     selectedAnswer = null;
@@ -63,20 +68,23 @@ export function renderAdvancedQuiz(container, params) {
     const optBtns = container.querySelectorAll('.quiz-option');
     const confirmBtn = container.querySelector('#confirm-btn');
 
-    optBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        optBtns.forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        selectedAnswer = btn.dataset.val;
-        confirmBtn.disabled = false;
-      });
-    });
+    const selectOpt = (btn) => {
+      playClick();
+      optBtns.forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedAnswer = btn.dataset.val;
+      confirmBtn.disabled = false;
+    };
 
-    confirmBtn.addEventListener('click', () => {
+    const submitOpt = () => {
       if (selectedAnswer === null) return;
       clearInterval(timerInterval); timerInterval = null;
       checkAnswer(optBtns, confirmBtn);
-    });
+    };
+
+    optBtns.forEach(btn => btn.addEventListener('click', () => selectOpt(btn)));
+    confirmBtn.addEventListener('click', submitOpt);
+    unbindKey = bindQuizKeyboard(container, (_i, btn) => selectOpt(btn), submitOpt);
 
     // Start timer
     timerInterval = setInterval(() => {
@@ -89,6 +97,8 @@ export function renderAdvancedQuiz(container, params) {
       if (timeLeft <= 0) {
         clearInterval(timerInterval); timerInterval = null;
         if (selectedAnswer === null) {
+          playWrong();
+          recordMistake({ text: q.text, answer: q.answer, options: q.options, source: `HSG T${week}-N${day}`, week, day });
           optBtns.forEach(b => { b.disabled = true; if (String(b.dataset.val) === String(q.answer)) b.classList.add('correct'); });
           confirmBtn.disabled = true;
           safeTimeout(() => nextQuestion(), 1500);
@@ -108,7 +118,13 @@ export function renderAdvancedQuiz(container, params) {
       if (b.classList.contains('selected') && !isCorrect) b.classList.add('incorrect');
     });
     confirmBtn.disabled = true;
-    if (isCorrect) correctCount++;
+    if (isCorrect) {
+      correctCount++;
+      playCorrect();
+    } else {
+      playWrong();
+      recordMistake({ text: q.text, answer: q.answer, options: q.options, source: `HSG T${week}-N${day}`, week, day });
+    }
     safeTimeout(() => nextQuestion(), 1200);
   }
 
@@ -119,6 +135,7 @@ export function renderAdvancedQuiz(container, params) {
   }
 
   function showResults() {
+    if (unbindKey) { unbindKey(); unbindKey = null; }
     const pct = Math.round((correctCount / questions.length) * 100);
     let rating, emoji, title, stars;
     if (pct >= 80) { rating='excellent'; emoji='🏆'; title='Tư duy xuất sắc!'; stars='⭐⭐⭐'; }
@@ -126,6 +143,7 @@ export function renderAdvancedQuiz(container, params) {
     else { rating='try'; emoji='💪'; title='Cần luyện thêm!'; stars='⭐'; }
     markComplete(week, day, 'advanced', rating);
     if (rating === 'excellent') showConfetti();
+    playVictory();
     container.innerHTML = `
       <div class="reward-screen" style="position:relative"><div class="reward-content">
         <div class="reward-emoji">${emoji}</div><div class="reward-title">${title}</div>

@@ -3,9 +3,11 @@
    Dãy số + Dãy hình + Dãy màu sắc
    ==================================== */
 import { getLesson } from '../data/lessons.js';
-import { getState, markComplete, showConfetti } from '../data/state.js';
+import { getState, markComplete, recordMistake, showConfetti } from '../data/state.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
 import { createLifecycle } from '../utils/lifecycle.js';
+import { playClick, playCorrect, playWrong, playVictory } from '../utils/sfx.js';
+import { bindQuizKeyboard } from '../utils/keyboard.js';
 
 export function renderPatternGame(container, params) {
   const { week, day } = params;
@@ -16,12 +18,16 @@ export function renderPatternGame(container, params) {
     return;
   }
 
-  const { safeTimeout } = createLifecycle();
+  let unbindKey = null;
+  const { safeTimeout } = createLifecycle(() => {
+    if (unbindKey) { unbindKey(); unbindKey = null; }
+  });
   const patterns = lesson.patterns;
   let currentQ = 0, correctCount = 0, selectedAnswer = null;
   let hintUsed = false;
 
   function renderQuestion() {
+    if (unbindKey) { unbindKey(); unbindKey = null; }
     const q = patterns[currentQ];
     selectedAnswer = null;
     hintUsed = false;
@@ -83,16 +89,15 @@ export function renderPatternGame(container, params) {
     const confirmBtn = container.querySelector('#confirm-btn');
     const hintBtn = container.querySelector('#hint-btn');
 
-    optBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        optBtns.forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        selectedAnswer = btn.dataset.val;
-        confirmBtn.disabled = false;
-      });
-    });
+    const selectOpt = (btn) => {
+      playClick();
+      optBtns.forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedAnswer = btn.dataset.val;
+      confirmBtn.disabled = false;
+    };
 
-    confirmBtn.addEventListener('click', () => {
+    const submitOpt = () => {
       if (selectedAnswer === null) return;
       const isCorrect = String(selectedAnswer) === String(q.answer);
       optBtns.forEach(b => {
@@ -101,12 +106,23 @@ export function renderPatternGame(container, params) {
         if (b.classList.contains('selected') && !isCorrect) b.classList.add('incorrect');
       });
       confirmBtn.disabled = true;
-      if (isCorrect) correctCount++;
+      if (isCorrect) {
+        correctCount++;
+        playCorrect();
+      } else {
+        playWrong();
+        recordMistake({ text: q.text, answer: q.answer, options: q.options, explanation: q.hint || '', source: `Quy luật T${week}-N${day}`, week, day });
+      }
       safeTimeout(() => { currentQ++; if (currentQ < patterns.length) renderQuestion(); else showResults(); }, 1200);
-    });
+    };
+
+    optBtns.forEach(btn => btn.addEventListener('click', () => selectOpt(btn)));
+    confirmBtn.addEventListener('click', submitOpt);
+    unbindKey = bindQuizKeyboard(container, (_i, btn) => selectOpt(btn), submitOpt);
 
     hintBtn.addEventListener('click', () => {
       if (hintUsed) return;
+      playClick();
       hintUsed = true;
       const hintArea = container.querySelector('#hint-area');
       if (hintArea && q.hint) {
@@ -118,6 +134,7 @@ export function renderPatternGame(container, params) {
   }
 
   function showResults() {
+    if (unbindKey) { unbindKey(); unbindKey = null; }
     const pct = Math.round((correctCount / patterns.length) * 100);
     let rating, emoji, title, stars;
     if (pct >= 80) { rating='excellent'; emoji='🌟'; title='Siêu tìm quy luật!'; stars='⭐⭐⭐'; }
@@ -125,6 +142,7 @@ export function renderPatternGame(container, params) {
     else { rating='try'; emoji='💪'; title='Cần luyện thêm!'; stars='⭐'; }
     markComplete(week, day, 'pattern', rating);
     if (rating === 'excellent') showConfetti();
+    playVictory();
     container.innerHTML = `
       <div class="reward-screen" style="position:relative"><div class="reward-content">
         <div class="reward-emoji">${emoji}</div><div class="reward-title">${title}</div>

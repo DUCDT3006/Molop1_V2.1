@@ -7,6 +7,7 @@ import { getState, markComplete, showConfetti } from '../data/state.js';
 import { TTS_CONSTANTS } from '../data/ttsTextRegistry.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
 import { createLifecycle } from '../utils/lifecycle.js';
+import { playClick, playCorrect, playWrong, playVictory } from '../utils/sfx.js';
 
 export function renderMemoryMatch(container, params) {
   const { week, day } = params;
@@ -99,6 +100,7 @@ export function renderMemoryMatch(container, params) {
     if (flippedIndexes.length >= 2) return;
 
     flippedIndexes.push(idx);
+    playClick();
 
     // If this is the first card, just flip and show
     if (flippedIndexes.length === 1) {
@@ -118,6 +120,7 @@ export function renderMemoryMatch(container, params) {
     const isMatch = card1.matchId === card2.id && card2.matchId === card1.id;
 
     if (isMatch) {
+      playCorrect();
       // Match found!
       safeTimeout(() => {
         matchedIds.add(card1.id);
@@ -132,6 +135,7 @@ export function renderMemoryMatch(container, params) {
         }
       }, 500);
     } else {
+      playWrong();
       // No match - flip back after showing
       safeTimeout(() => {
         flippedIndexes = [];
@@ -154,6 +158,7 @@ export function renderMemoryMatch(container, params) {
 
     markComplete(week, day, 'memory', rating);
     if (rating === 'excellent') showConfetti();
+    playVictory();
 
     container.innerHTML = `
       <div class="reward-screen" style="position:relative">

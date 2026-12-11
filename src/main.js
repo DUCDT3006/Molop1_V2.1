@@ -23,6 +23,10 @@ const moduleLoaders = {
   'extra': () => import('./app/ExtraExercise.js'),
   'pattern': () => import('./app/PatternGame.js'),
   'math-puzzle': () => import('./app/MathPuzzle.js'),
+  'endless': () => import('./app/EndlessPractice.js'),
+  'review': () => import('./app/MistakeReview.js'),
+  'shop': () => import('./app/AstroShop.js'),
+  'parent': () => import('./app/ParentDashboard.js'),
   'mascot': () => import('./app/Mascot.js'),
 };
 
@@ -40,6 +44,10 @@ const renderFnNames = {
   'extra': 'renderExtraExercise',
   'pattern': 'renderPatternGame',
   'math-puzzle': 'renderMathPuzzle',
+  'endless': 'renderEndlessPractice',
+  'review': 'renderMistakeReview',
+  'shop': 'renderAstroShop',
+  'parent': 'renderParentDashboard',
 };
 
 const moduleCache = {};

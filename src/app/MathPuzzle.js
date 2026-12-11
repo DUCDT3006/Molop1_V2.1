@@ -3,9 +3,11 @@
    Toán ngược, cân bằng, không gian, đố vui
    ==================================== */
 import { getLesson } from '../data/lessons.js';
-import { getState, markComplete, showConfetti } from '../data/state.js';
+import { getState, markComplete, recordMistake, showConfetti } from '../data/state.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
 import { createLifecycle } from '../utils/lifecycle.js';
+import { playClick, playCorrect, playWrong, playVictory } from '../utils/sfx.js';
+import { bindQuizKeyboard } from '../utils/keyboard.js';
 
 export function renderMathPuzzle(container, params) {
   const { week, day } = params;
@@ -16,11 +18,15 @@ export function renderMathPuzzle(container, params) {
     return;
   }
 
-  const { safeTimeout } = createLifecycle();
+  let unbindKey = null;
+  const { safeTimeout } = createLifecycle(() => {
+    if (unbindKey) { unbindKey(); unbindKey = null; }
+  });
   const puzzles = lesson.mathPuzzles;
   let currentQ = 0, correctCount = 0, selectedAnswer = null;
 
   function renderPuzzle() {
+    if (unbindKey) { unbindKey(); unbindKey = null; }
     const q = puzzles[currentQ];
     selectedAnswer = null;
 
@@ -72,16 +78,15 @@ export function renderMathPuzzle(container, params) {
     const optBtns = container.querySelectorAll('.quiz-option');
     const confirmBtn = container.querySelector('#confirm-btn');
 
-    optBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        optBtns.forEach(b => b.classList.remove('selected'));
-        btn.classList.add('selected');
-        selectedAnswer = btn.dataset.val;
-        confirmBtn.disabled = false;
-      });
-    });
+    const selectOpt = (btn) => {
+      playClick();
+      optBtns.forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedAnswer = btn.dataset.val;
+      confirmBtn.disabled = false;
+    };
 
-    confirmBtn.addEventListener('click', () => {
+    const submitOpt = () => {
       if (selectedAnswer === null) return;
       const isCorrect = String(selectedAnswer) === String(q.answer);
       optBtns.forEach(b => {
@@ -90,7 +95,13 @@ export function renderMathPuzzle(container, params) {
         if (b.classList.contains('selected') && !isCorrect) b.classList.add('incorrect');
       });
       confirmBtn.disabled = true;
-      if (isCorrect) correctCount++;
+      if (isCorrect) {
+        correctCount++;
+        playCorrect();
+      } else {
+        playWrong();
+        recordMistake({ text: q.text, answer: q.answer, options: q.options, explanation: q.explanation || '', source: `Toán đố T${week}-N${day}`, week, day });
+      }
 
       // Show explanation
       if (q.explanation) {
@@ -102,10 +113,15 @@ export function renderMathPuzzle(container, params) {
       }
 
       safeTimeout(() => { currentQ++; if (currentQ < puzzles.length) renderPuzzle(); else showResults(); }, 1800);
-    });
+    };
+
+    optBtns.forEach(btn => btn.addEventListener('click', () => selectOpt(btn)));
+    confirmBtn.addEventListener('click', submitOpt);
+    unbindKey = bindQuizKeyboard(container, (_i, btn) => selectOpt(btn), submitOpt);
   }
 
   function showResults() {
+    if (unbindKey) { unbindKey(); unbindKey = null; }
     const pct = Math.round((correctCount / puzzles.length) * 100);
     let rating, emoji, title, stars;
     if (pct >= 80) { rating='excellent'; emoji='🏆'; title='Nhà Toán học nhí!'; stars='⭐⭐⭐'; }
@@ -113,6 +129,7 @@ export function renderMathPuzzle(container, params) {
     else { rating='try'; emoji='💪'; title='Cần luyện thêm!'; stars='⭐'; }
     markComplete(week, day, 'math-puzzle', rating);
     if (rating === 'excellent') showConfetti();
+    playVictory();
     container.innerHTML = `
       <div class="reward-screen" style="position:relative"><div class="reward-content">
         <div class="reward-emoji">${emoji}</div><div class="reward-title">${title}</div>

@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { normalizeForSpeech, hashSpeechText } from '../src/utils/speechText.js';
-import { collectTtsTexts } from '../src/data/ttsTextRegistry.js';
+import { collectTtsTexts, collectStaticTtsTexts } from '../src/data/ttsTextRegistry.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -11,7 +11,7 @@ const publicTtsDir = path.join(rootDir, 'public', 'tts');
 
 async function auditTTS() {
   console.log("Bat dau kiem toan he thong TTS (Audit TTS Coverage)...");
-  
+
   let lessons = [];
   try {
     const lessonUrl = pathToFileURL(path.join(rootDir, 'src', 'data', 'lessons.js')).href;
@@ -22,8 +22,9 @@ async function auditTTS() {
     process.exit(1);
   }
 
-  const texts = collectTtsTexts(lessons);
-  console.log(`Tim thay ${texts.length} cau can co TTS.`);
+  const staticTexts = collectStaticTtsTexts(lessons);
+  const allTexts = collectTtsTexts(lessons);
+  console.log(`Tim thay ${staticTexts.length} cau static MP3 (Tuan 1 + UI) va ${allTexts.length - staticTexts.length} cau dung Hybrid Web Speech fallback (Tuan 2-4).`);
 
   let manifestObj = {};
   try {
@@ -34,16 +35,15 @@ async function auditTTS() {
     process.exit(1);
   }
 
-  let missingFiles = [];
-  let sizeZeroFiles = [];
-  let missingManifest = [];
+  const missingFiles = [];
+  const sizeZeroFiles = [];
+  const missingManifest = [];
 
-  for (const rawText of texts) {
+  for (const rawText of staticTexts) {
     const cleanText = normalizeForSpeech(rawText);
     if (!cleanText) continue;
     const hash = hashSpeechText(cleanText);
-    
-    // Check if hash exists in manifest
+
     if (!manifestObj[hash]) {
       missingManifest.push({ hash, text: rawText });
     }
@@ -84,7 +84,7 @@ async function auditTTS() {
     process.exit(1);
   }
 
-  console.log("\n[v] KIEM TOAN THANH CONG! Tat ca cac file TTS da day du.");
+  console.log("\n[v] KIEM TOAN THANH CONG! Tat ca cac file TTS static da day du.");
 }
 
 auditTTS();
