@@ -5,8 +5,8 @@
   "start_url": "/Molop1_V2.1/",
   "scope": "/Molop1_V2.1/",
   "display": "standalone",
-  "background_color": "#f0f0f5",
-  "theme_color": "#000000",
+  "background_color": "#F0FDFA",
+  "theme_color": "#0F766E",
   "icons": [
     {
       "src": "/Molop1_V2.1/icon.svg",

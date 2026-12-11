@@ -7,7 +7,7 @@ import { TTS_CONSTANTS } from '../data/ttsTextRegistry.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
 import { createLifecycle } from '../utils/lifecycle.js';
 import { playClick, playCorrect, playWrong, playVictory } from '../utils/sfx.js';
-import { bindQuizKeyboard } from '../utils/keyboard.js';
+import { bindQuizKeyboard, bindCardKeyboard } from '../utils/keyboard.js';
 
 export function renderExtraExercise(container, params) {
   const { week, day } = params;
@@ -30,24 +30,24 @@ export function renderExtraExercise(container, params) {
         <div class="star-counter">⭐ ${state.stars}</div>
       </div>
       <div class="game-container">
-        <div class="section-badge" style="background:linear-gradient(135deg,#9B59B6,#8E44AD)">👨‍👩‍👧 Phụ huynh hướng dẫn</div>
+        <div class="section-badge parent">👨‍👩‍👧 Phụ huynh hướng dẫn</div>
         <div class="instruction-box">
           💡 <strong>Dành cho phụ huynh:</strong> Chọn mức độ phù hợp để bé luyện thêm. Các bài tập được tạo từ nội dung đã học trong ngày.
          <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(TTS_CONSTANTS.EXTRA_PARENT_NOTE)}">🔊</button></div>
         <div class="level-select-grid">
-          <div class="level-card unlocked" data-mode="review">
+          <div class="level-card unlocked" role="button" tabindex="0" data-mode="review">
             <div class="level-emoji">📖</div>
             <div class="level-name">Ôn tập cơ bản</div>
             <div class="level-stars">⭐</div>
             <div class="level-desc">Ôn lại kiến thức Toán + Tiếng Việt</div>
           </div>
-          <div class="level-card unlocked" data-mode="practice">
+          <div class="level-card unlocked" role="button" tabindex="0" data-mode="practice">
             <div class="level-emoji">✏️</div>
             <div class="level-name">Luyện thêm</div>
             <div class="level-stars">⭐⭐</div>
             <div class="level-desc">Bài tập nâng cao hơn một chút</div>
           </div>
-          <div class="level-card unlocked" data-mode="challenge">
+          <div class="level-card unlocked" role="button" tabindex="0" data-mode="challenge">
             <div class="level-emoji">🏆</div>
             <div class="level-name">Thử thách</div>
             <div class="level-stars">⭐⭐⭐</div>
@@ -58,10 +58,12 @@ export function renderExtraExercise(container, params) {
 
     container.querySelectorAll('.level-card.unlocked').forEach(card => {
       card.addEventListener('click', () => {
+        playClick();
         currentMode = card.dataset.mode;
         startExercise(currentMode);
       });
     });
+    bindCardKeyboard(container, '.level-card.unlocked');
   }
 
   function getQuestions(mode) {

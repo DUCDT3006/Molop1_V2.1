@@ -10,6 +10,7 @@ import {
   isAllWeeksCompleted
 } from '../data/state.js';
 import { playClick } from '../utils/sfx.js';
+import { bindCardKeyboard } from '../utils/keyboard.js';
 
 export function renderDashboard(container) {
   const state = getState();
@@ -90,7 +91,7 @@ export function renderDashboard(container) {
           if (isBoss) cardClass += ' boss-card';
 
           return `
-            <div class="${cardClass}" data-day="${lesson.day}" ${!isUnlocked ? '' : `onclick="window.navigateTo('#${isBoss ? 'boss' : 'daily'}/${activeWeek}/${lesson.day}')"`}>
+            <div class="${cardClass}" data-day="${lesson.day}" ${!isUnlocked ? 'aria-disabled="true"' : `role="button" tabindex="0" onclick="window.navigateTo('#${isBoss ? 'boss' : 'daily'}/${activeWeek}/${lesson.day}')"`}>
               <span class="day-emoji">${isBoss ? (lesson.bossEmoji || '🛡️') : (dayEmojis[i] || '📚')}</span>
               <div class="day-name">${lesson.dayName}</div>
               <div class="day-theme">${lesson.theme}</div>
@@ -118,4 +119,5 @@ export function renderDashboard(container) {
       renderDashboard(container);
     });
   });
+  bindCardKeyboard(container, '.day-card:not(.locked)');
 }

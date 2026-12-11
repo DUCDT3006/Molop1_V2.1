@@ -334,7 +334,22 @@ async function testV3Features(page) {
 }
 
 async function testComputedStylesAndContrast(page) {
-  console.log('\n=== Testing Computed Styles & Contrast ===');
+  console.log('\n=== Testing Computed Styles, Touch Targets & Contrast ===');
+
+  await page.goto(`${BASE_URL}#dashboard`, { waitUntil: 'networkidle0' });
+  await page.waitForSelector('.day-card', { timeout: 5000 });
+  const dashCardA11y = await page.$eval('.day-card:not(.locked)', el => ({
+    role: el.getAttribute('role'),
+    tabindex: el.getAttribute('tabindex'),
+    bodyBg: getComputedStyle(document.body).backgroundColor
+  }));
+  if (dashCardA11y.role !== 'button' || dashCardA11y.tabindex !== '0') {
+    throw new Error(`Dashboard .day-card missing button a11y attributes: ${JSON.stringify(dashCardA11y)}`);
+  }
+  if (dashCardA11y.bodyBg !== 'rgb(240, 253, 250)') {
+    throw new Error(`Expected Mint Light body bg rgb(240, 253, 250), got ${dashCardA11y.bodyBg}`);
+  }
+  console.log('  ✓ Dashboard Light Mint bg & card a11y passed:', dashCardA11y);
 
   await page.goto(`${BASE_URL}#daily/1/1`, { waitUntil: 'networkidle0' });
   await page.waitForSelector('.daily-container', { timeout: 5000 });
@@ -353,6 +368,8 @@ async function testComputedStylesAndContrast(page) {
     return {
       maxWidth: dcStyle.maxWidth,
       aiDisplay: aiStyle.display,
+      aiRole: ai.getAttribute('role'),
+      aiTabindex: ai.getAttribute('tabindex'),
       ibBg: ibStyle.backgroundColor,
       ttsW: ttsRect.width,
       ttsH: ttsRect.height,
@@ -362,10 +379,11 @@ async function testComputedStylesAndContrast(page) {
 
   if (dailyMetrics.maxWidth === 'none') throw new Error('.daily-container maxWidth should not be none');
   if (dailyMetrics.aiDisplay !== 'flex') throw new Error(`.activity-item display expected flex, got ${dailyMetrics.aiDisplay}`);
+  if (dailyMetrics.aiRole !== 'button' || dailyMetrics.aiTabindex !== '0') throw new Error('.activity-item missing button a11y attributes');
   if (dailyMetrics.ibBg === 'rgba(0, 0, 0, 0)') throw new Error('.instruction-box background is transparent');
-  if (dailyMetrics.ttsW < 32 || dailyMetrics.ttsH < 32) throw new Error(`.tts-btn too small: ${dailyMetrics.ttsW}x${dailyMetrics.ttsH}`);
+  if (dailyMetrics.ttsW < 44 || dailyMetrics.ttsH < 44) throw new Error(`.tts-btn below 44px touch target: ${dailyMetrics.ttsW}x${dailyMetrics.ttsH}`);
   if (dailyMetrics.pbfH < 6) throw new Error(`.progress-bar-fill height too small: ${dailyMetrics.pbfH}`);
-  console.log('  ✓ Daily layout computed styles passed');
+  console.log('  ✓ Daily layout & >=44px TTS target passed');
 
   await page.goto(`${BASE_URL}#basic-math/1/1`, { waitUntil: 'networkidle0' });
   await page.waitForSelector('.quiz-option', { timeout: 5000 });
@@ -381,18 +399,33 @@ async function testComputedStylesAndContrast(page) {
 
   await page.goto(`${BASE_URL}#supermarket/1/1`, { waitUntil: 'networkidle0' });
   await page.waitForSelector('.qty-btn', { timeout: 5000 });
-  const qtyStyles = await page.$eval('.qty-btn', el => {
+  const qtyMetrics = await page.$eval('.qty-btn', el => {
+    const s = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    return { color: s.color, bg: s.backgroundColor, w: r.width, h: r.height };
+  });
+  if (qtyMetrics.w < 44 || qtyMetrics.h < 44) {
+    throw new Error(`.qty-btn below 44px touch target: ${qtyMetrics.w}x${qtyMetrics.h}`);
+  }
+  if (qtyMetrics.color === qtyMetrics.bg || qtyMetrics.color === 'rgb(255, 255, 255)') {
+    throw new Error(`Supermarket .qty-btn unreadable in Light Mode: ${JSON.stringify(qtyMetrics)}`);
+  }
+  console.log('  ✓ Supermarket .qty-btn >=44px & contrast passed:', qtyMetrics);
+
+  await page.goto(`${BASE_URL}#basic-viet/1/1`, { waitUntil: 'networkidle0' });
+  await page.waitForSelector('.btn-primary', { timeout: 5000 });
+  const lightBtn = await page.$eval('.btn-primary', el => {
     const s = getComputedStyle(el);
     return { color: s.color, bg: s.backgroundColor };
   });
-  if (qtyStyles.color === qtyStyles.bg || qtyStyles.color === 'rgb(255, 255, 255)') {
-    throw new Error(`Supermarket .qty-btn unreadable in Light Mode: ${JSON.stringify(qtyStyles)}`);
+  if (lightBtn.bg !== 'rgb(15, 118, 110)' || lightBtn.color !== 'rgb(255, 255, 255)') {
+    throw new Error(`Expected Light Mint .btn-primary rgb(15, 118, 110) / white, got ${JSON.stringify(lightBtn)}`);
   }
-  console.log('  ✓ Supermarket .qty-btn contrast passed:', qtyStyles);
+  console.log('  ✓ Light Mint .btn-primary colors verified:', lightBtn);
 }
 
 async function testDarkMode(page) {
-  console.log('\n=== Testing Dark Mode ===');
+  console.log('\n=== Testing Dark Mode (Rừng Đêm Bạc Hà & Trăng Mật Ong) ===');
   await page.goto(`${BASE_URL}#basic-viet/1/1`, { waitUntil: 'networkidle0' });
   await page.waitForSelector('.dark-mode-toggle', { timeout: 5000 });
 
@@ -416,9 +449,9 @@ async function testDarkMode(page) {
   });
 
   if (!darkState.hasClass) throw new Error('html.dark-mode was not applied on toggle click');
-  if (darkState.bodyBg !== 'rgb(9, 9, 11)') throw new Error(`Unexpected dark body bg: ${darkState.bodyBg}`);
-  if (darkState.bodyColor !== 'rgb(245, 245, 247)') throw new Error(`Unexpected dark body color: ${darkState.bodyColor}`);
-  if (!darkState.btnColor || darkState.btnColor === darkState.btnBg || darkState.btnColor !== 'rgb(17, 17, 19)') {
+  if (darkState.bodyBg !== 'rgb(7, 25, 26)') throw new Error(`Unexpected dark body bg: ${darkState.bodyBg}`);
+  if (darkState.bodyColor !== 'rgb(240, 253, 250)') throw new Error(`Unexpected dark body color: ${darkState.bodyColor}`);
+  if (darkState.btnColor !== 'rgb(7, 25, 26)' || darkState.btnBg !== 'rgb(45, 212, 191)') {
     throw new Error(`Unexpected dark .btn-primary contrast: ${JSON.stringify(darkState)}`);
   }
   console.log('  ✓ Dark mode enabled & contrast verified:', darkState);

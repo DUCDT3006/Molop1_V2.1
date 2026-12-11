@@ -7,7 +7,7 @@ import { getState, addStars, recordEndlessResult, recordMistake, touchStreak, sa
 import { escapeSpeechAttr } from '../utils/speechText.js';
 import { createLifecycle } from '../utils/lifecycle.js';
 import { playClick, playCorrect, playWrong, playVictory } from '../utils/sfx.js';
-import { bindQuizKeyboard } from '../utils/keyboard.js';
+import { bindQuizKeyboard, bindCardKeyboard } from '../utils/keyboard.js';
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -238,22 +238,22 @@ export function renderEndlessPractice(container) {
         </div>
 
         <div class="level-select-grid">
-          <div class="level-card unlocked" data-endless-mode="math">
+          <div class="level-card unlocked" role="button" tabindex="0" data-endless-mode="math">
             <div class="level-emoji">🔢</div>
             <div class="level-name">Toán Siêu Tốc</div>
             <div class="level-desc">8 câu cộng trừ, tìm x, so sánh (PV 0–20)</div>
           </div>
-          <div class="level-card unlocked" data-endless-mode="sudoku">
+          <div class="level-card unlocked" role="button" tabindex="0" data-endless-mode="sudoku">
             <div class="level-emoji">🧩</div>
             <div class="level-name">Sudoku Vô Hạn</div>
             <div class="level-desc">Bảng 4×4 ngẫu nhiên mới mỗi ván + Gợi ý</div>
           </div>
-          <div class="level-card unlocked" data-endless-mode="logic">
+          <div class="level-card unlocked" role="button" tabindex="0" data-endless-mode="logic">
             <div class="level-emoji">🔎</div>
             <div class="level-name">Quy luật & Tư duy</div>
             <div class="level-desc">6 câu dãy số, hình ảnh & toán đố TIMO</div>
           </div>
-          <div class="level-card unlocked" data-endless-mode="mixed">
+          <div class="level-card unlocked" role="button" tabindex="0" data-endless-mode="mixed">
             <div class="level-emoji">🎲</div>
             <div class="level-name">Tổng hợp 4 Tuần</div>
             <div class="level-desc">10 câu chọn ngẫu nhiên Toán, TV & HSG</div>
@@ -271,6 +271,7 @@ export function renderEndlessPractice(container) {
         else if (mode === 'sudoku') runEndlessSudoku();
       });
     });
+    bindCardKeyboard(container, '.level-card.unlocked');
   }
 
   function runQuiz(title, questions) {

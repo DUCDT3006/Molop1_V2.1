@@ -23,3 +23,16 @@ export function bindQuizKeyboard(container, onSelectIndex, onConfirm) {
   window.addEventListener('keydown', handler);
   return () => window.removeEventListener('keydown', handler);
 }
+
+export function bindCardKeyboard(container, selector) {
+  container.querySelectorAll(selector).forEach(el => {
+    if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
+    if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        el.click();
+      }
+    });
+  });
+}

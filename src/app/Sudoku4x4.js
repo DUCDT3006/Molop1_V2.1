@@ -7,6 +7,7 @@ import { TTS_CONSTANTS } from '../data/ttsTextRegistry.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
 import { createLifecycle } from '../utils/lifecycle.js';
 import { playClick, playWrong, playVictory } from '../utils/sfx.js';
+import { bindCardKeyboard } from '../utils/keyboard.js';
 
 export function renderSudoku(container, params) {
   const { week, day } = params;
@@ -36,7 +37,7 @@ export function renderSudoku(container, params) {
         <div class="instruction-box">${TTS_CONSTANTS.SUDOKU_CHOOSE_SIZE} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(TTS_CONSTANTS.SUDOKU_CHOOSE_SIZE)}">🔊</button></div>
         <div class="level-select-grid">
           ${sizes.map(sz => `
-            <div class="level-card ${sz.unlocked ? 'unlocked' : 'locked'}" data-size="${sz.id}">
+            <div class="level-card ${sz.unlocked ? 'unlocked' : 'locked'}" ${sz.unlocked ? 'role="button" tabindex="0"' : 'aria-disabled="true"'} data-size="${sz.id}">
               <div class="level-emoji">${sz.unlocked ? sz.emoji : '🔒'}</div>
               <div class="level-name">${sz.name}</div>
               <div class="level-desc">${sz.unlocked ? sz.desc : 'Chưa mở khóa!'}</div>
@@ -47,10 +48,12 @@ export function renderSudoku(container, params) {
 
     container.querySelectorAll('.level-card.unlocked').forEach(card => {
       card.addEventListener('click', () => {
+        playClick();
         selectedSize = card.dataset.size;
         showModeSelect();
       });
     });
+    bindCardKeyboard(container, '.level-card.unlocked');
   }
 
   function showModeSelect() {
@@ -70,7 +73,7 @@ export function renderSudoku(container, params) {
         <div class="instruction-box">${TTS_CONSTANTS.SUDOKU_CHOOSE_MODE} <button class="tts-btn" onclick="playTTS(this.dataset.text, this)" data-text="${escapeSpeechAttr(TTS_CONSTANTS.SUDOKU_CHOOSE_MODE)}">🔊</button></div>
         <div class="level-select-grid">
           ${modes.map(mode => `
-            <div class="level-card unlocked" data-mode="${mode.id}">
+            <div class="level-card unlocked" role="button" tabindex="0" data-mode="${mode.id}">
               <div class="level-emoji">${mode.emoji}</div>
               <div class="level-name">${mode.name}</div>
               <div class="level-desc">${mode.desc}</div>
@@ -83,10 +86,12 @@ export function renderSudoku(container, params) {
 
     container.querySelectorAll('.level-card[data-mode]').forEach(card => {
       card.addEventListener('click', () => {
+        playClick();
         selectedMode = card.dataset.mode;
         startGame();
       });
     });
+    bindCardKeyboard(container, '.level-card.unlocked');
   }
 
   function getSymbols(size, mode) {

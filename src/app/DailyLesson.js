@@ -4,6 +4,7 @@
 import { getLesson } from '../data/lessons.js';
 import { getState, isComplete, getDayProgress } from '../data/state.js';
 import { escapeSpeechAttr } from '../utils/speechText.js';
+import { bindCardKeyboard } from '../utils/keyboard.js';
 
 export function renderDailyLesson(container, params) {
   const { week, day } = params;
@@ -59,7 +60,7 @@ export function renderDailyLesson(container, params) {
     return acts.map(a => {
       const done = isComplete(week, day, a.key);
       return `
-        <div class="activity-item ${done ? 'done' : ''}" onclick="navigateTo('#${a.route}')">
+        <div class="activity-item ${done ? 'done' : ''}" role="button" tabindex="0" onclick="navigateTo('#${a.route}')">
           <div class="activity-icon">${a.icon}</div>
           <div class="activity-info">
             <div class="activity-title">${a.title}</div>
@@ -84,7 +85,7 @@ export function renderDailyLesson(container, params) {
       ${lesson.curriculumRef ? `<div class="curriculum-ref">📋 Theo CT GDPT 2018: ${lesson.curriculumRef}</div>` : ''}
 
       <div class="daily-section">
-        <div class="section-badge" style="background:linear-gradient(135deg,#6C63FF,#8B83FF)">📚 Nâng cao theo SGK (30%)</div>
+        <div class="section-badge basic">📚 Nâng cao theo SGK (30%)</div>
         <div class="daily-activities">${renderActivityList(sgkActs)}</div>
       </div>
 
@@ -99,12 +100,12 @@ export function renderDailyLesson(container, params) {
       </div>
 
       <div class="daily-section extra-section">
-        <div class="section-badge" style="background:linear-gradient(135deg,#9B59B6,#8E44AD)">📝 Bài tập bổ sung (Phụ huynh)</div>
+        <div class="section-badge parent">📝 Bài tập bổ sung (Phụ huynh)</div>
         <div class="extra-info">
           <p>💡 Phần này dành cho phụ huynh cho bé luyện thêm tại nhà. Có 3 mức độ: Ôn tập, Luyện thêm, Thử thách.</p>
         </div>
         <div class="daily-activities">
-          <div class="activity-item ${extraDone ? 'done' : ''}" onclick="navigateTo('#extra/${week}/${day}')">
+          <div class="activity-item ${extraDone ? 'done' : ''}" role="button" tabindex="0" onclick="navigateTo('#extra/${week}/${day}')">
             <div class="activity-icon">📝</div>
             <div class="activity-info">
               <div class="activity-title">Bài tập bổ sung</div>
@@ -126,4 +127,5 @@ export function renderDailyLesson(container, params) {
       </div>
     </div>
   `;
+  bindCardKeyboard(container, '.activity-item');
 }
