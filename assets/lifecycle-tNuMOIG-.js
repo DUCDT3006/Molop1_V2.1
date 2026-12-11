@@ -1,0 +1,1 @@
+function e(e){let t=!1,n=new Set;function r(e,r){let i=setTimeout(()=>{n.delete(i),t||e()},r);return n.add(i),i}function i(){return t}return typeof window<`u`&&window.registerCleanup&&window.registerCleanup(()=>{t=!0,n.forEach(clearTimeout),n.clear(),e&&e()}),{safeTimeout:r,isDisposed:i}}export{e as t};
